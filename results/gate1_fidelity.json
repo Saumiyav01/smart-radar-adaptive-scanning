@@ -1,0 +1,53 @@
+{
+  "scan_file": "data/tsrd_raw/scan/train_scan/config_1.h5",
+  "stare_file": "data/tsrd_raw/stare/train_stare/config_1.h5",
+  "stare_pulses": 706114,
+  "duration_s": 30.0,
+  "n_dwells_executed": 502,
+  "last_dwell_end_s": 29.999999999999993,
+  "gate1": {
+    "scan_pulses": 17618,
+    "replayed_pulses": 26789,
+    "matched": 0,
+    "missed": 17618,
+    "extra": 26789,
+    "fidelity": 0.0,
+    "target": 0.99,
+    "passed": false
+  },
+  "positive_control_harness_vs_bruteforce": {
+    "scan_pulses": 26789,
+    "replayed_pulses": 26789,
+    "matched": 26789,
+    "missed": 0,
+    "extra": 0,
+    "fidelity": 1.0
+  },
+  "diagnosis": {
+    "scan_pulses_with_stare_pulse_within_1e-3_us": 0,
+    "nearest_stare_toa_gap_us_quantiles_0_10_50_90_100": [
+      0.006686637021857678,
+      3.0825304023096582,
+      11.662501995690633,
+      56.14855584887835,
+      1593.7630684152991
+    ],
+    "replayed_pulses_within_1ns_of_dwell_edge": 0,
+    "replayed_pulses_within_1e-6_MHz_of_band_edge": 0,
+    "nan_fields_scan": 0,
+    "nan_fields_replayed": 0
+  },
+  "scene": {
+    "tx_groups_scan": 21,
+    "tx_groups_stare": 21,
+    "tx_with_identical_freq_pri_pw_position": 21,
+    "labels_scan": 18,
+    "labels_stare": 19
+  },
+  "distribution_similarity": {
+    "per_dwell_count_pearson": 0.7267790739417735,
+    "occupied_dwells_scan": 12,
+    "occupied_dwells_replayed": 12,
+    "pulse_ratio_replayed_over_scan": 1.520547167669429
+  }
+}

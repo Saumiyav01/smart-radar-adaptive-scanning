@@ -191,17 +191,37 @@ class ReplayEnv:
 
 
 class PostHocScorer:
-    """Post-hoc scoring only: emitter labels and full-stream counts."""
+    """Post-hoc scoring only: emitter labels and full-stream counts.
+
+    With K > 1 the same pulse can be intercepted by several channels. Every
+    aggregate here counts a pulse once, however many dwells caught it.
+    """
 
     def __init__(self, world: StareWorld, records: list[ExecutionRecord]):
         self._world = world
         self._records = records
 
     def labels_seen(self, rec: ExecutionRecord) -> np.ndarray:
+        """Labels of the pulses of one dwell (per-dwell view, not de-duplicated)."""
         return self._world._labels_for(rec._idx)
 
+    def unique_pulse_indices(self) -> np.ndarray:
+        """Sorted world indices of every pulse intercepted at least once."""
+        if not self._records:
+            return np.empty(0, dtype=np.int64)
+        return np.unique(np.concatenate([r._idx for r in self._records]))
+
+    def n_unique_pulses(self) -> int:
+        return int(len(self.unique_pulse_indices()))
+
+    def n_duplicate_intercepts(self) -> int:
+        """Intercepts beyond the first of a pulse (0 when K = 1 or channels never overlap)."""
+        total = sum(len(r._idx) for r in self._records)
+        return total - self.n_unique_pulses()
+
+    def unique_labels(self) -> np.ndarray:
+        """One label per unique intercepted pulse."""
+        return self._world._labels_for(self.unique_pulse_indices())
+
     def emitters_seen(self) -> set:
-        out: set = set()
-        for r in self._records:
-            out.update(self._world._labels_for(r._idx).tolist())
-        return out
+        return set(self.unique_labels().tolist())

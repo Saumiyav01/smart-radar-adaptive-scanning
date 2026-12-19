@@ -353,3 +353,18 @@ def test_real_stare_world_conservation_and_visibility():
     recs = env.run(pol)
     assert pol.n == sum(r.n_pdws for r in recs)
     assert pol.n < len(w)  # a narrowband sweep must not see the whole capture
+
+
+def test_post_hoc_scorer_deduplicates_pulses_across_channels():
+    d = np.array([[0.1, 750.0, 1, 0, 0], [0.2, 750.0, 1, 0, 0], [0.3, 750.0, 1, 0, 0],
+                  [0.4, 20.0, 1, 0, 0]])
+    w = StareWorld(d, [7, 7, 8, 9], DURATION)
+    env = ReplayEnv(w, CH, TAU, n_channels=2)
+    o0 = env.execute(Action(band=1, start_s=0.0, tau_s=0.25, channel=0))  # pulses 0, 1
+    o1 = env.execute(Action(band=1, start_s=0.0, tau_s=0.5, channel=1))   # pulses 0, 1, 2
+    assert len(o0.pdws) == 2 and len(o1.pdws) == 3      # policy-side views stay independent
+    sc = env.post_hoc_scorer()
+    assert sc.n_unique_pulses() == 3
+    assert sc.n_duplicate_intercepts() == 2
+    assert sorted(sc.unique_labels().tolist()) == [7, 7, 8]
+    assert sc.emitters_seen() == {7, 8}
