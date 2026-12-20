@@ -1,3 +1,4 @@
 # Byte-exact files: committed bytes must equal working-copy bytes so SHA-256 locks are well defined.
 docs/preregistration.md -text
 data/splits/** -text
+docs/preregistration.sha256 -text
