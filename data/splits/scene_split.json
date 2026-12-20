@@ -1,0 +1,164 @@
+{
+ "dataset_revision": "112dd8866f5dff5b015438c26227f7fe152e54d1",
+ "n_train": 21,
+ "n_val": 10,
+ "note": "random partition of the 31 train_stare scenes; val scenes are held out from all tuning; no test file is referenced",
+ "scenes": [
+  {
+   "file": "stare/train_stare/config_1.h5",
+   "sha256": "3182120166812675fca717931974ee5092ccc16e9359ce98f812b59069b2133e",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1002.h5",
+   "sha256": "b774f4f579cdb6092912d8990cf312e96a736f9b8fae701d40c6105569074f88",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1042.h5",
+   "sha256": "1adb1c5775a08c1f904ec24df03eb3be07d879cf998bba6d3d7f7f6cd0ef4f16",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_1112.h5",
+   "sha256": "5e563588375ed04147ecc762854f821d55d9da4fa0392bd0e61f6c5f6f08edab",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1123.h5",
+   "sha256": "af54982ed3128bf59329ab5dbb14676c78391b75b11ba6d31292cae7d0d7fc1e",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_119.h5",
+   "sha256": "7a84b94edc826e5cb5d0d26e99c0fad24364448ac51c2f7924b5ef199078f585",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1370.h5",
+   "sha256": "19542d8770e0e5eb70d658de7950578f73fc75f0b8961c4896c2875fb256786c",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_1601.h5",
+   "sha256": "3985837152a8101d1620c3ff6f6730dc2b8d3db2d2b4f27d10fae42a1bf5ecf1",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1645.h5",
+   "sha256": "860a160e0f778b2709496979f6188a897b3efd63a066df25a35113695d4d10b0",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1684.h5",
+   "sha256": "b61f72ca76e13fbfda3f4af24bb04149e983026dca5ff64b398a5bd1510a7972",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_1874.h5",
+   "sha256": "643386caf4dcd7daee71b49438189f9a19e5a43f0f1d03689ee8963d289dfc6a",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_2065.h5",
+   "sha256": "c0e0324d04359a837e46b5ec4484264028172927ea4eefc5ba02dade2693dfc9",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_216.h5",
+   "sha256": "eb3ba3daf5446e6f6b31322f709f076323cc0dfb370ff113aed266a51bd8bbaf",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_2191.h5",
+   "sha256": "c5b4cea4ac30a3cbb33d9f3f2b0d060a04e522eb9a83057e9d2dbba75852dfde",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_2192.h5",
+   "sha256": "f6549da84af8b3299ad7ddde143ec2761df12e90df121dc3314de63598a71872",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_229.h5",
+   "sha256": "cd25de4422b9ca5fcc677758961e4cd42e1d2d17248d490e82b01c78fc3555a8",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_2328.h5",
+   "sha256": "c383a066e421a2e15325edd142a37de0e5823b0110625c86654012150756a3eb",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_2356.h5",
+   "sha256": "3703877261578c10578055053bb47a2e0f5fde8c525da96e3e847cf76e26f714",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_2399.h5",
+   "sha256": "5d6d62413f0384286e4da21b1899177d9688641e35a40a9a2197202e22aca7f6",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_2488.h5",
+   "sha256": "2d1b2126da832a993c27bb42f7ebc01175d717fb22582dc5e14238f883edeafe",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_376.h5",
+   "sha256": "2367fb926f1447b566461da06f53b79a32ae657e49c44f3c2e0177139331b7fa",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_416.h5",
+   "sha256": "2c52881f15582ba2aba86e652a202af59e83d5bf300316770acd00c0adfc4c67",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_480.h5",
+   "sha256": "15a6792d4752f8362fc75bae59c1af8a33ef0282ce5215bdb669e7e100891776",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_557.h5",
+   "sha256": "a7e3f74a8bebb33ad6d3e171234109d5ef366f6796093375d58bd07c38c01714",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_587.h5",
+   "sha256": "c76c02867341834d21f848603c6758b634f29bce9a2b66256edb10ffd2312b4b",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_60.h5",
+   "sha256": "ac5915fde6d76c231318e38817ca756ad80047b2515fe82d1a8347efa97254cf",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_665.h5",
+   "sha256": "84d24ee63f7a5b76254f0014bc26ebe7884311150449ccad6503e05b8d2d9225",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_755.h5",
+   "sha256": "e963c43f373a9486bfc452dd5807c3baae2f149d5637331c1acad7f11bd37a77",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_821.h5",
+   "sha256": "6e04502ea0f1800a4498d2d570b0048fcaef361306142b907bc4b8aa4140f785",
+   "split": "train"
+  },
+  {
+   "file": "stare/train_stare/config_904.h5",
+   "sha256": "3beef9487bcacb6106d2585567f49058c46710121b495e00dfb4df1fa96fcc1b",
+   "split": "val"
+  },
+  {
+   "file": "stare/train_stare/config_941.h5",
+   "sha256": "95f7a2a50544c3ebca784c7902a81841c25249357b4c2ad6bb92ee7c6059b5ad",
+   "split": "train"
+  }
+ ],
+ "seed": 0
+}

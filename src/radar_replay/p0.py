@@ -45,11 +45,17 @@ def scene_job(args):
     d_poi = o6["intercepted"].astype(float) - o0["intercepted"].astype(float)
     d_ttfi = o6["latency_s"] - o0["latency_s"]
     ci_poi, ci_red = paired_bootstrap_ci(d_poi), paired_bootstrap_ci(-d_ttfi)
+    # J-based headroom: per-emitter utility difference u6 - u0 = (L0 - L6) / T
+    d_u = (o0["latency_s"] - o6["latency_s"]) / o0["T"]
+    ci_J = paired_bootstrap_ci(d_u)
     return {
         "scene": os.path.basename(stare_path), "rho": rho, "n_pulses": len(world),
         "n_emitters": m0["n_emitters"], "S0": m0, "S6": m6, "S3": m3, "oracle_info": info,
-        "within_scene_ci": {"d_poi": list(ci_poi), "ttfi_reduction_s": list(ci_red)},
-        "primary": bool(ci_poi[1] > 0 and ci_red[1] > 0),
+        "within_scene_ci": {"d_poi": list(ci_poi), "ttfi_reduction_s": list(ci_red), "d_J": list(ci_J)},
+        # Primary rule (locked in docs/preregistration.md): lower 95 % CI of J(S6) - J(S0) > 0.
+        "primary": bool(ci_J[1] > 0),
+        # Superseded rule (POI and TTFI both), kept only for the record.
+        "primary_strict_superseded": bool(ci_poi[1] > 0 and ci_red[1] > 0),
     }
 
 
@@ -59,17 +65,31 @@ def _pop(vals):
     return {"mean": m, "ci95": [lo, hi], "n_scenes": int(len(v))}
 
 
+def _g2(rows):
+    """Scene-level S6 - S0 differences (secondary = all scenes; primary = J-rule subset)."""
+    if len(rows) < 2:
+        return {"n_scenes": len(rows)}
+    g = lambda r, a, k: r[a][k]
+    return {
+        "n_scenes": len(rows),
+        "d_poi": _pop([g(r, "S6", "poi") - g(r, "S0", "poi") for r in rows]),
+        "d_mean_ttfi_s": _pop([g(r, "S6", "mean_ttfi_s") - g(r, "S0", "mean_ttfi_s") for r in rows]),
+        "d_J": _pop([g(r, "S6", "J") - g(r, "S0", "J") for r in rows]),
+    }
+
+
 def aggregate(rows):
     """Scene-level paired differences with bootstrap CIs over scenes."""
     g = lambda r, a, k: r[a][k]
     out = {
         "n_scenes": len(rows), "n_primary": int(sum(r["primary"] for r in rows)),
+        "n_primary_strict_superseded": int(sum(r["primary_strict_superseded"] for r in rows)),
+        "n_scenes_s0_poi_equals_1": int(sum(r["S0"]["poi"] == 1.0 for r in rows)),
+        "n_scenes_ttfi_lower_ci_gt0": int(sum(r["within_scene_ci"]["ttfi_reduction_s"][1] > 0 for r in rows)),
+        "n_scenes_poi_lower_ci_gt0": int(sum(r["within_scene_ci"]["d_poi"][1] > 0 for r in rows)),
+        "primary_population": _g2([r for r in rows if r["primary"]]),
         "n_emitters_total": int(sum(r["n_emitters"] for r in rows)),
-        "G2_S6_minus_S0": {
-            "d_poi": _pop([g(r, "S6", "poi") - g(r, "S0", "poi") for r in rows]),
-            "d_mean_ttfi_s": _pop([g(r, "S6", "mean_ttfi_s") - g(r, "S0", "mean_ttfi_s") for r in rows]),
-            "d_J": _pop([g(r, "S6", "J") - g(r, "S0", "J") for r in rows]),
-        },
+        "G2_S6_minus_S0": _g2(rows),
         "G3_S3_minus_S0": {
             "d_yield_pulses": _pop([g(r, "S3", "yield_pulses") - g(r, "S0", "yield_pulses") for r in rows]),
             "d_yield_rel": _pop([g(r, "S3", "yield_pulses") / max(g(r, "S0", "yield_pulses"), 1) - 1 for r in rows]),

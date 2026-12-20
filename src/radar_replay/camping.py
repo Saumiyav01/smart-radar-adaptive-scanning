@@ -23,6 +23,8 @@ EWMA_ALPHA = 0.3
 
 
 class S3Policy:
+    uses_ground_truth = False
+
     def __init__(self, n_bands: int, tau_s: float, alpha: float = EWMA_ALPHA,
                  eta: float = ETA, t_ref_s: float = T_REF_S):
         self.n_bands, self.tau, self.alpha, self.eta, self.t_ref = n_bands, float(tau_s), alpha, eta, t_ref_s

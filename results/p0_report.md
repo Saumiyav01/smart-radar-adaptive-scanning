@@ -101,7 +101,7 @@ and is git-ignored.
   swept over rho in {0, 0.005, 0.02, 0.05} s.
 - **Statistics:** scene-level paired differences. Scene means are bootstrapped over scenes (10,000
   resamples, seed 0) for the 95 % CIs. "Primary" scenes are those whose own emitter-bootstrap lower 95 %
-  CI is above 0 for both POI difference and TTFI reduction. The secondary population is all 31 scenes.
+  CI of J(S6) - J(S0) is above 0 (updated rule, see Gate 2). The secondary population is all 31 scenes.
 - Raw per-scene output: `results/p0_multiscene.json`.
 
 ## Gate 2 - headroom of the full-future oracle (S6) over S0 (31 scenes)
@@ -128,12 +128,12 @@ mean time to first intercept and J, at every rho. No STOP.
 
 ### Scene-level paired differences, S6 - S0 (mean over scenes, 95 % CI over scenes)
 
-| rho (s) | dPOI | d mean TTFI (s) | dJ | scenes with lower CI > 0: POI / TTFI | Primary / total scenes |
+| rho (s) | dPOI | d mean TTFI (s) | dJ | scenes with lower CI > 0: POI / TTFI | Primary (J rule) / total scenes |
 |---:|---|---|---|---|---|
-| 0.0 | +0.049 [+0.027, +0.077] | -1.82 [-2.31, -1.42] | +0.061 [+0.047, +0.077] | 0 / 30 | **0** / 31 |
-| 0.005 | +0.045 [+0.022, +0.073] | -1.88 [-2.39, -1.48] | +0.063 [+0.049, +0.080] | 0 / 28 | **0** / 31 |
-| 0.02 | +0.058 [+0.031, +0.088] | -2.51 [-3.15, -1.96] | +0.084 [+0.065, +0.105] | 1 / 28 | **1** / 31 |
-| 0.05 | +0.053 [+0.026, +0.085] | -2.79 [-3.37, -2.28] | +0.093 [+0.076, +0.112] | 2 / 27 | **2** / 31 |
+| 0.0 | +0.049 [+0.027, +0.077] | -1.82 [-2.31, -1.42] | +0.061 [+0.047, +0.077] | 0 / 30 | **30** / 31 |
+| 0.005 | +0.045 [+0.022, +0.073] | -1.88 [-2.39, -1.48] | +0.063 [+0.049, +0.080] | 0 / 28 | **28** / 31 |
+| 0.02 | +0.058 [+0.031, +0.088] | -2.51 [-3.15, -1.96] | +0.084 [+0.065, +0.105] | 1 / 28 | **28** / 31 |
+| 0.05 | +0.053 [+0.026, +0.085] | -2.79 [-3.37, -2.28] | +0.093 [+0.076, +0.112] | 2 / 27 | **27** / 31 |
 
 (TTFI is reported as S6 - S0, so negative is better. "Lower CI > 0" for TTFI is applied to the reduction S0 - S6.)
 
@@ -151,12 +151,18 @@ Mean levels across scenes (S0 / S6 / S3):
 - **Headroom is real at the population level.** J improves in all 31 scenes at every rho, and the
   population CIs for dPOI, dTTFI and dJ all exclude zero. The oracle used the beam result in 18-19 scenes
   and the greedy result in 12-13, and S0 never won. Neither search fell below S0 in any scene.
-- **The strict primary rule is almost empty: 0, 0, 1 and 2 of 31 scenes** at rho = 0, 0.005, 0.02, 0.05.
-  The cause is the POI half of the rule: S0 already intercepts every emitter in 14-18 of 31 scenes, scenes
-  have a median of 15 emitters, and the POI difference is discrete, so a within-scene bootstrap
-  rarely gets a lower bound above 0. The TTFI half passes in 27-30 of 31 scenes. The rule as written does not separate
-  scenes with headroom from scenes without it. **This is a decision for you** (for example, a TTFI-only or
-  J-based primary rule, or restricting to scenes where S0's POI is below 1). I have not changed it.
+- **Primary-population rule (updated, decided by the authors):** a scene is primary iff the lower 95 % CI
+  (paired bootstrap over emitters) of J(S6) - J(S0) is above 0, with TTFI as the supporting metric; the
+  full set of 31 scenes is the secondary population. Primary scenes: **30, 28, 28
+  and 27 of 31** at rho = 0, 0.005, 0.02, 0.05. Because J(S6) - J(S0) is the TTFI reduction divided by T,
+  the J rule and the TTFI-lower-CI count coincide.
+- **The earlier POI-and-TTFI rule is superseded.** It gave 0, 0, 1, 2 primary scenes. It was degenerate on POI:
+  **S0 already reaches POI = 1.0 in 18, 16, 14, 14 of 31 scenes** (rho = 0 ... 0.05), so POI cannot
+  improve there, and the within-scene POI lower bound exceeds 0 in only 0, 0, 1, 2 scenes.
+  POI is reported separately in the tables above and is not part of the primary rule.
+- Primary-population means (rho = 0): dJ +0.062 [+0.049, +0.079],
+  dPOI +0.051, dTTFI -1.86 s over 30 scenes.
+  Selecting scenes on the same data that is then summarized is optimistic; the confirmatory test is on held-out scenes.
 - **Yield is not coverage.** S6 intercepts far fewer pulses than S0 (about 1,100 vs 9,000-15,000 per scene) while
   reaching more emitters sooner.
 
@@ -209,13 +215,12 @@ PYTHONPATH=src python -m radar_replay.p0 --json results/p0_multiscene.json
 |---|---|---|
 | Gate 1 - replay fidelity >= 99 % | 0.00 % (0 / 17,618 pulses matched; scan and stare are independent realizations of the same scene) | **FAIL**, fallback applied: stare-only world, S0 = replayed native schedule |
 | Gate 2 - headroom, S6 over S0 | 31 / 31 scenes improve in J. rho = 0: dPOI +0.049 [+0.027, +0.077], dTTFI -1.82 [-2.31, -1.42] s, dJ +0.061 [+0.047, +0.077] | **PASS** (headroom present, no STOP) |
-| Gate 2 - primary population (strict rule) | 0 / 31 at rho = 0, 0 at 0.005, 1 at 0.02, 2 at 0.05 | **FLAG**: rule degenerate on POI, decision needed |
+| Gate 2 - primary population (J rule) | 30 / 31 at rho = 0, 28 at 0.005, 28 at 0.02, 27 at 0.05; secondary = all 31 | **PASS** (rule updated; the old POI+TTFI rule is superseded) |
 | Gate 3 - camping check (S3) | yield up, coverage down at all rho (see table) | **PASS**: S3 is the cautionary arm |
 | Receiver count K | 1 (TSRD native); K = 2 supported in the harness and tested, not used in Gates 2-3 | K = 1 |
 | Scenes / emitters | 31 train_stare scenes (small, <= 30 MiB), 442 emitters, 4 rho values | no test split touched |
 | Dataset revision | `112dd8866f5dff5b015438c26227f7fe152e54d1` (v1.4.1) | pinned |
-| Test suite | 63 tests | all pass |
+| Test suite | 115 tests | all pass |
 
-**Open decisions before Phase 2:** (1) the primary-population rule; (2) the scene-size bias of the 30 MiB cap;
-(3) whether the Gate 1 fallback (no pulse-level fidelity against native scans) is acceptable for the paper;
-(4) the preregistration (`docs/preregistration.md`) still has to be written and hashed before any test-split use.
+**Decisions recorded:** primary rule = J-based (above); small-scene cap kept for Phase 2 with the scope stated in
+the preregistration; Gate 1 fallback approved; preregistration is written and hashed before any test split is touched.

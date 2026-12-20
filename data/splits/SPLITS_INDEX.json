@@ -1,0 +1,8 @@
+{
+ "sha256_of_manifest_files": {
+  "design_grid.json": "5ec84b32f40a21193d24ecc18bc6c191398ae37079b93ac3b604fda5d7ac1a8a",
+  "loco_channelization.json": "cdd922b3843859239d122b1c4099756a3c4a7c6fdde0562297f654d7a93a1cf0",
+  "lodo_dwell_set.json": "d7a2f2eba0b8d81b62bb5b9e52ca15035dc431a5cf2a01c64e069e2bd4749bbb",
+  "scene_split.json": "fad47971eae65b44aaf1072c3d5133d8162876933478602e92ccc6c44653246e"
+ }
+}

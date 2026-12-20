@@ -1,0 +1,147 @@
+{
+ "dataset_revision": "112dd8866f5dff5b015438c26227f7fe152e54d1",
+ "dwell_sets_s": {
+  "D1_native": [
+   0.05,
+   0.1
+  ],
+  "D2_short": [
+   0.025,
+   0.05
+  ],
+  "D3_long": [
+   0.1,
+   0.2
+  ]
+ },
+ "folds": [
+  {
+   "eval_scenes": [
+    "stare/train_stare/config_1042.h5",
+    "stare/train_stare/config_1123.h5",
+    "stare/train_stare/config_1370.h5",
+    "stare/train_stare/config_1874.h5",
+    "stare/train_stare/config_2065.h5",
+    "stare/train_stare/config_2328.h5",
+    "stare/train_stare/config_416.h5",
+    "stare/train_stare/config_557.h5",
+    "stare/train_stare/config_60.h5",
+    "stare/train_stare/config_904.h5"
+   ],
+   "fit_dwell_sets": [
+    "D2_short",
+    "D3_long"
+   ],
+   "fit_scenes": [
+    "stare/train_stare/config_1.h5",
+    "stare/train_stare/config_1002.h5",
+    "stare/train_stare/config_1112.h5",
+    "stare/train_stare/config_119.h5",
+    "stare/train_stare/config_1601.h5",
+    "stare/train_stare/config_1645.h5",
+    "stare/train_stare/config_1684.h5",
+    "stare/train_stare/config_216.h5",
+    "stare/train_stare/config_2191.h5",
+    "stare/train_stare/config_2192.h5",
+    "stare/train_stare/config_229.h5",
+    "stare/train_stare/config_2356.h5",
+    "stare/train_stare/config_2399.h5",
+    "stare/train_stare/config_2488.h5",
+    "stare/train_stare/config_376.h5",
+    "stare/train_stare/config_480.h5",
+    "stare/train_stare/config_587.h5",
+    "stare/train_stare/config_665.h5",
+    "stare/train_stare/config_755.h5",
+    "stare/train_stare/config_821.h5",
+    "stare/train_stare/config_941.h5"
+   ],
+   "held_out_dwell_set": "D1_native"
+  },
+  {
+   "eval_scenes": [
+    "stare/train_stare/config_1042.h5",
+    "stare/train_stare/config_1123.h5",
+    "stare/train_stare/config_1370.h5",
+    "stare/train_stare/config_1874.h5",
+    "stare/train_stare/config_2065.h5",
+    "stare/train_stare/config_2328.h5",
+    "stare/train_stare/config_416.h5",
+    "stare/train_stare/config_557.h5",
+    "stare/train_stare/config_60.h5",
+    "stare/train_stare/config_904.h5"
+   ],
+   "fit_dwell_sets": [
+    "D1_native",
+    "D3_long"
+   ],
+   "fit_scenes": [
+    "stare/train_stare/config_1.h5",
+    "stare/train_stare/config_1002.h5",
+    "stare/train_stare/config_1112.h5",
+    "stare/train_stare/config_119.h5",
+    "stare/train_stare/config_1601.h5",
+    "stare/train_stare/config_1645.h5",
+    "stare/train_stare/config_1684.h5",
+    "stare/train_stare/config_216.h5",
+    "stare/train_stare/config_2191.h5",
+    "stare/train_stare/config_2192.h5",
+    "stare/train_stare/config_229.h5",
+    "stare/train_stare/config_2356.h5",
+    "stare/train_stare/config_2399.h5",
+    "stare/train_stare/config_2488.h5",
+    "stare/train_stare/config_376.h5",
+    "stare/train_stare/config_480.h5",
+    "stare/train_stare/config_587.h5",
+    "stare/train_stare/config_665.h5",
+    "stare/train_stare/config_755.h5",
+    "stare/train_stare/config_821.h5",
+    "stare/train_stare/config_941.h5"
+   ],
+   "held_out_dwell_set": "D2_short"
+  },
+  {
+   "eval_scenes": [
+    "stare/train_stare/config_1042.h5",
+    "stare/train_stare/config_1123.h5",
+    "stare/train_stare/config_1370.h5",
+    "stare/train_stare/config_1874.h5",
+    "stare/train_stare/config_2065.h5",
+    "stare/train_stare/config_2328.h5",
+    "stare/train_stare/config_416.h5",
+    "stare/train_stare/config_557.h5",
+    "stare/train_stare/config_60.h5",
+    "stare/train_stare/config_904.h5"
+   ],
+   "fit_dwell_sets": [
+    "D1_native",
+    "D2_short"
+   ],
+   "fit_scenes": [
+    "stare/train_stare/config_1.h5",
+    "stare/train_stare/config_1002.h5",
+    "stare/train_stare/config_1112.h5",
+    "stare/train_stare/config_119.h5",
+    "stare/train_stare/config_1601.h5",
+    "stare/train_stare/config_1645.h5",
+    "stare/train_stare/config_1684.h5",
+    "stare/train_stare/config_216.h5",
+    "stare/train_stare/config_2191.h5",
+    "stare/train_stare/config_2192.h5",
+    "stare/train_stare/config_229.h5",
+    "stare/train_stare/config_2356.h5",
+    "stare/train_stare/config_2399.h5",
+    "stare/train_stare/config_2488.h5",
+    "stare/train_stare/config_376.h5",
+    "stare/train_stare/config_480.h5",
+    "stare/train_stare/config_587.h5",
+    "stare/train_stare/config_665.h5",
+    "stare/train_stare/config_755.h5",
+    "stare/train_stare/config_821.h5",
+    "stare/train_stare/config_941.h5"
+   ],
+   "held_out_dwell_set": "D3_long"
+  }
+ ],
+ "kind": "leave-one-dwell-set-out",
+ "seed": 0
+}

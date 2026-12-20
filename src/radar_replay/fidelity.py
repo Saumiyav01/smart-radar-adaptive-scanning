@@ -53,6 +53,8 @@ def load_scan_pdws(scan_path: str) -> np.ndarray:
 class NativePolicy:
     """S0: cycle through the native dwell list from t = 0 (open loop)."""
 
+    uses_ground_truth = False
+
     def __init__(self, sched: NativeSchedule, ch: Channelization):
         self.sched, self.ch, self.i = sched, ch, 0
         self.bands = [int(round((c - ch.f_min_mhz) / ch.width_mhz - 0.5)) for c in sched.centres_mhz]
