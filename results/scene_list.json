@@ -1,0 +1,132 @@
+{
+ "revision": "112dd8866f5dff5b015438c26227f7fe152e54d1",
+ "seed": 0,
+ "cap_mib": 30.0,
+ "pool_size": 687,
+ "scenes": [
+  {
+   "file": "stare/train_stare/config_1.h5",
+   "mib": 23.8
+  },
+  {
+   "file": "stare/train_stare/config_1002.h5",
+   "mib": 23.2
+  },
+  {
+   "file": "stare/train_stare/config_1042.h5",
+   "mib": 17.3
+  },
+  {
+   "file": "stare/train_stare/config_1112.h5",
+   "mib": 19.6
+  },
+  {
+   "file": "stare/train_stare/config_1123.h5",
+   "mib": 18.8
+  },
+  {
+   "file": "stare/train_stare/config_119.h5",
+   "mib": 16.7
+  },
+  {
+   "file": "stare/train_stare/config_1370.h5",
+   "mib": 2.0
+  },
+  {
+   "file": "stare/train_stare/config_1601.h5",
+   "mib": 28.0
+  },
+  {
+   "file": "stare/train_stare/config_1645.h5",
+   "mib": 20.7
+  },
+  {
+   "file": "stare/train_stare/config_1684.h5",
+   "mib": 0.9
+  },
+  {
+   "file": "stare/train_stare/config_1874.h5",
+   "mib": 26.9
+  },
+  {
+   "file": "stare/train_stare/config_2065.h5",
+   "mib": 14.4
+  },
+  {
+   "file": "stare/train_stare/config_216.h5",
+   "mib": 12.2
+  },
+  {
+   "file": "stare/train_stare/config_2191.h5",
+   "mib": 4.5
+  },
+  {
+   "file": "stare/train_stare/config_2192.h5",
+   "mib": 0.2
+  },
+  {
+   "file": "stare/train_stare/config_229.h5",
+   "mib": 1.6
+  },
+  {
+   "file": "stare/train_stare/config_2328.h5",
+   "mib": 9.9
+  },
+  {
+   "file": "stare/train_stare/config_2356.h5",
+   "mib": 16.2
+  },
+  {
+   "file": "stare/train_stare/config_2399.h5",
+   "mib": 27.3
+  },
+  {
+   "file": "stare/train_stare/config_2488.h5",
+   "mib": 10.7
+  },
+  {
+   "file": "stare/train_stare/config_376.h5",
+   "mib": 7.2
+  },
+  {
+   "file": "stare/train_stare/config_416.h5",
+   "mib": 11.0
+  },
+  {
+   "file": "stare/train_stare/config_480.h5",
+   "mib": 27.3
+  },
+  {
+   "file": "stare/train_stare/config_557.h5",
+   "mib": 8.7
+  },
+  {
+   "file": "stare/train_stare/config_587.h5",
+   "mib": 16.0
+  },
+  {
+   "file": "stare/train_stare/config_60.h5",
+   "mib": 21.4
+  },
+  {
+   "file": "stare/train_stare/config_665.h5",
+   "mib": 6.4
+  },
+  {
+   "file": "stare/train_stare/config_755.h5",
+   "mib": 3.9
+  },
+  {
+   "file": "stare/train_stare/config_821.h5",
+   "mib": 4.0
+  },
+  {
+   "file": "stare/train_stare/config_904.h5",
+   "mib": 0.5
+  },
+  {
+   "file": "stare/train_stare/config_941.h5",
+   "mib": 9.3
+  }
+ ]
+}

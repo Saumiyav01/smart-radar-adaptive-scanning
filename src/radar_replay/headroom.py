@@ -11,8 +11,8 @@ mean (censored) time to first intercept and, through the censoring term, also re
 intercepting more emitters.  Emitter-level POI is reported separately as mean_e 1[intercepted].
 
 S0: native 36-dwell cycle from t=0, each dwell delayed to the earliest retune-feasible start.
-S6: oracle with perfect future (labels, future pulses). Rate-greedy over feasible dwells under
-    the same D and rho, with S0 embedded as a candidate, so J(S6) >= J(S0) by construction.
+S6: oracle with perfect future (labels, future pulses). Beam search (width 5, branch 4) over feasible dwells under
+    the same D and rho; rate-greedy and S0 are embedded candidates, so J(S6) >= J(S0) by construction.
     S6 is a *lower bound* on the best achievable J (the exact problem is NP-hard), so measured
     headroom is conservative.
 """
@@ -84,19 +84,24 @@ def summarize(o: dict) -> dict:
 
 # ---------------------------------------------------------------------------
 class OraclePolicyRunner:
-    """Rate-greedy oracle. Uses ground truth, so it lives outside the policy interface."""
+    """Oracle search. Uses ground truth, so it lives outside the policy interface.
+
+    Marginal value of first-intercepting emitter e at time t_f is (T - t_f) / T: J equals
+    (sum_e t0_e / T + sum_{covered} (1 - t_f / T)) / E, because an uncovered emitter already
+    contributes its censored utility t0_e / T.
+    """
 
     def __init__(self, world: StareWorld, ch: Channelization, dwell_set: Sequence[float],
                  retune: RetuneCost, n_lookahead: int = 96):
         self.w, self.ch, self.D, self.rho = world, ch, tuple(sorted(dwell_set)), retune
         self.nla = n_lookahead
         self.T = world.duration_s
-        t0 = world._first_pulse_by_label()
-        self.t0 = t0
+        self.t0 = world._first_pulse_by_label()
         self.labels = world._labels
         self.toa = world._pdws[:, 0]
         self.freq = world._pdws[:, 1]
-        self.by_label = {l: np.flatnonzero(self.labels == l) for l in t0}
+        self.by_label = {l: np.flatnonzero(self.labels == l) for l in self.t0}
+        self.ltoa = {l: self.toa[ids] for l, ids in self.by_label.items()}
         self.width = ch.width_mhz
 
     def _band_of(self, f):
@@ -114,68 +119,112 @@ class OraclePolicyRunner:
             l = int(l)
             if l in covered:
                 continue
-            g += 1.0 - (self.toa[idx[fi]] - self.t0[l]) / self.T
+            g += (self.T - self.toa[idx[fi]]) / self.T
             new.append(l)
         return g, new
 
-    def run(self, env: ReplayEnv) -> None:
-        env.reset()
-        covered: set = set()
-        remaining = set(self.t0)
-        while remaining:
-            ctx = env.context(0)
-            now = ctx.now_s
-            if now >= self.T - 1e-12:
-                break
-            best = None
-            seen = set()
-            for l in remaining:
-                ids = self.by_label[l]
-                lo = int(np.searchsorted(self.toa[ids], now, side="left"))
-                cand = ids[lo:lo + self.nla]
-                if len(cand) == 0:
+    def _candidates(self, now, band_now, remaining, covered):
+        """All distinct useful dwells from the state, as (rate, g, band, start, tau, new)."""
+        out, seen = [], set()
+        for l in remaining:
+            lt = self.ltoa[l]
+            lo = int(np.searchsorted(lt, now, side="left"))
+            ids = self.by_label[l][lo:lo + self.nla]
+            if len(ids) == 0:
+                continue
+            bands = self._band_of(self.freq[ids])
+            _, first = np.unique(bands, return_index=True)
+            for fi in first:
+                p, b = ids[fi], int(bands[fi])
+                earliest = now + self.rho(band_now, b)
+                tp = self.toa[p]
+                if tp < earliest:
                     continue
-                bands = self._band_of(self.freq[cand])
-                _, first = np.unique(bands, return_index=True)
-                for fi in first:
-                    p, b = cand[fi], int(bands[fi])
-                    earliest = ctx.earliest_start(b)
-                    tp = self.toa[p]
-                    if tp < earliest:
+                for tau in self.D:
+                    s = max(earliest, tp - tau + _EPS)
+                    if not (s <= tp < s + tau) or s + tau > self.T + 1e-12:
                         continue
-                    for tau in self.D:
-                        s = max(earliest, tp - tau + _EPS)
-                        if not (s <= tp < s + tau) or s + tau > self.T + 1e-12:
-                            continue
-                        key = (b, round(s, 9), tau)
-                        if key in seen:
-                            continue
-                        seen.add(key)
-                        g, new = self._gain(b, s, tau, covered)
-                        if g <= 0:
-                            continue
-                        rate = g / ((s + tau) - now)
-                        if best is None or rate > best[0]:
-                            best = (rate, b, s, tau, new)
-            if best is None:
+                    key = (b, round(s, 9), tau)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    g, new = self._gain(b, s, tau, covered)
+                    if g > 0:
+                        out.append(((g) / ((s + tau) - now), g, b, s, tau, new))
+        return out
+
+    def _optimistic(self, now, remaining):
+        """Upper-ish estimate of what remaining emitters could still add (ignores contention)."""
+        tot = 0.0
+        for l in remaining:
+            lt = self.ltoa[l]
+            i = int(np.searchsorted(lt, now, side="left"))
+            if i < len(lt):
+                tot += (self.T - lt[i]) / self.T
+        return tot
+
+    def greedy_actions(self):
+        now, band, covered, remaining, acts = 0.0, None, set(), set(self.t0), []
+        while remaining and now < self.T - 1e-12:
+            c = self._candidates(now, band, remaining, covered)
+            if not c:
                 break
-            _, b, s, tau, new = best
-            env.execute(Action(band=b, start_s=s, tau_s=tau))
+            _, _, b, s, tau, new = max(c, key=lambda x: x[0])
+            acts.append((b, s, tau))
             covered.update(new)
             remaining.difference_update(new)
+            now, band = s + tau, b
+        return acts
+
+    def beam_actions(self, width: int = 5, branch: int = 4):
+        """Beam search over action sequences; score = gain so far + optimistic remainder."""
+        start = (0.0, None, frozenset(), 0.0, ())
+        active, finished = [start], []
+        all_labels = frozenset(self.t0)
+        while active:
+            children = {}
+            for now, band, covered, gain, acts in active:
+                remaining = all_labels - covered
+                c = self._candidates(now, band, remaining, covered) if remaining else []
+                if not c:
+                    finished.append((gain, acts))
+                    continue
+                c.sort(key=lambda x: -x[0])
+                for rate, g, b, s, tau, new in c[:branch]:
+                    cov = covered | frozenset(new)
+                    st = (s + tau, b, cov, gain + g, acts + ((b, s, tau),))
+                    key = (cov, b, round(s + tau, 6))
+                    if key not in children or children[key][3] < st[3]:
+                        children[key] = st
+            ranked = sorted(children.values(),
+                            key=lambda st: -(st[3] + self._optimistic(st[0], all_labels - st[2])))
+            active = ranked[:width]
+        return max(finished, key=lambda x: x[0])[1] if finished else ()
 
 
-def run_s6(world, sched, ch, retune, k=1):
-    """Return (env, info). Best of the rate-greedy oracle and S0 (embedded candidate)."""
+def _replay_actions(env: ReplayEnv, acts) -> None:
+    env.reset()
+    for b, s, tau in acts:
+        env.execute(Action(band=b, start_s=s, tau_s=tau))
+
+
+def run_s6(world, sched, ch, retune, k=1, beam_width: int = 5, beam_branch: int = 4):
+    """Return (env, info): best of beam search, rate-greedy, and S0 (embedded candidate)."""
     D = sorted(set(float(x) for x in sched.times_s))
-    env_g = make_env(world, sched, ch, retune, k)
-    OraclePolicyRunner(world, ch, D, retune).run(env_g)
-    env_0 = run_s0(world, sched, ch, retune, k)
-    jg = objective(emitter_outcomes(env_g, world))
-    j0 = objective(emitter_outcomes(env_0, world))
-    use_g = jg >= j0
-    return (env_g if use_g else env_0), {"J_greedy": jg, "J_s0": j0, "used": "greedy" if use_g else "s0",
-                                         "n_dwells": len(env_g.records if use_g else env_0.records)}
+    orc = OraclePolicyRunner(world, ch, D, retune)
+    envs = {}
+    for name, acts in (("beam", orc.beam_actions(beam_width, beam_branch)),
+                       ("greedy", orc.greedy_actions())):
+        e = make_env(world, sched, ch, retune, k)
+        _replay_actions(e, acts)
+        envs[name] = e
+    envs["s0"] = run_s0(world, sched, ch, retune, k)
+    js = {n: objective(emitter_outcomes(e, world)) for n, e in envs.items()}
+    # tie-break toward the simpler candidate so S0 wins exact ties
+    order = ["s0", "greedy", "beam"]
+    best = max(order, key=lambda n: (js[n], -order.index(n)))
+    return envs[best], {"J_beam": js["beam"], "J_greedy": js["greedy"], "J_s0": js["s0"],
+                        "used": best, "n_dwells": len(envs[best].records)}
 
 
 # ---------------------------------------------------------------------------

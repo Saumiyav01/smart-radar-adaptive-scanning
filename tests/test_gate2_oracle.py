@@ -43,7 +43,7 @@ def test_s6_never_scores_below_s0(seed, rho):
     j6 = objective(emitter_outcomes(env6, w))
     assert j6 >= j0 - 1e-12
     assert info["J_s0"] == pytest.approx(j0)
-    assert j6 == pytest.approx(max(info["J_greedy"], info["J_s0"]))
+    assert j6 == pytest.approx(max(info["J_beam"], info["J_greedy"], info["J_s0"]))
 
 
 def test_oracle_beats_s0_on_most_synthetic_worlds_so_the_bound_is_not_vacuous():
@@ -51,7 +51,7 @@ def test_oracle_beats_s0_on_most_synthetic_worlds_so_the_bound_is_not_vacuous():
     for seed in range(12):
         w = _world(seed)
         _, info = run_s6(w, SCHED, CH, RetuneCost(0.0, 0.0))
-        wins += info["J_greedy"] > info["J_s0"] + 1e-9
+        wins += max(info["J_greedy"], info["J_beam"]) > info["J_s0"] + 1e-9
     assert wins >= 6
 
 

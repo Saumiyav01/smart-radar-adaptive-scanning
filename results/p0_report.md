@@ -88,78 +88,134 @@ PYTHONPATH=src python -m radar_replay.fidelity --json results/gate1_fidelity.jso
 Raw numbers are in `results/gate1_fidelity.json`. The raw `.h5` sample lives in `data/tsrd_raw/`
 and is git-ignored.
 
-## Gate 2 - headroom of the full-future oracle (S6) over S0
+## Multi-scene setup (Gates 2 and 3)
 
-**Result on the one available scene (`stare/train_stare/config_1`, 19 emitters): headroom is
-positive at rho = 0 and rho = 0.05 s, about zero at rho = 0.02 s, and statistically unresolved.
-No STOP is triggered. The strict primary-population rule is not met in any setting.**
-No scene-level CI can be computed from one scene (see "Limits").
+- **Scenes:** 31 `train_stare` captures: `config_1` plus 30 drawn at random (seed 0) from the 687
+  train files of at most 30 MiB. The list is `results/scene_list.json` (`scripts/select_and_download_scenes.py`).
+  No test file was listed or downloaded. Total emitters: 442 (per scene min / median / max = 1 / 15 / 36).
+- **Selection bias:** files of at most 30 MiB are the small scenes, so they have fewer pulses and
+  emitters than a typical train scene. Results describe small scenes and may not carry over to large ones.
+- **Native schedule:** all scenes use the dwell list read from `scan/train_scan/config_1.h5`. The
+  receiver block was identical in the 5 scan files checked, but it was not checked in all 2,500.
+- K = 1, 500 MHz bands, D = {0.05 s, 0.1 s}, retune cost rho(b, b') = rho for b != b' with the first tune free,
+  swept over rho in {0, 0.005, 0.02, 0.05} s.
+- **Statistics:** scene-level paired differences. Scene means are bootstrapped over scenes (10,000
+  resamples, seed 0) for the 95 % CIs. "Primary" scenes are those whose own emitter-bootstrap lower 95 %
+  CI is above 0 for both POI difference and TTFI reduction. The secondary population is all 31 scenes.
+- Raw per-scene output: `results/p0_multiscene.json`.
 
-### Definitions (to be copied into `docs/preregistration.md`)
+## Gate 2 - headroom of the full-future oracle (S6) over S0 (31 scenes)
 
-- Emitters: every label with at least one pulse in the capture (19 in `config_1`). Horizon T = 30 s.
+**Result: PASS on headroom at the population level, with a flag on the primary-population rule.**
+Across the 31 scenes, the paired S6 - S0 difference excludes zero in the beneficial direction for POI,
+mean time to first intercept and J, at every rho. No STOP.
+
+### Definitions (frozen; copy into `docs/preregistration.md`)
+
+- Emitters: every label with at least one pulse in the capture. Horizon T = 30 s.
 - Per emitter e with first pulse at t0_e: latency L_e = first intercepted pulse time - t0_e, or
-  T - t0_e if never intercepted (censored at the horizon). Utility u_e = 1 - L_e / T.
-- **Objective J = mean_e u_e.** J is affine in mean censored time-to-first-intercept, so maximizing J
-  minimizes it and also rewards intercepting more emitters. Emitter-level POI = mean_e 1[intercepted].
+  T - t0_e if never intercepted (censored). Utility u_e = 1 - L_e / T. **Objective J = mean_e u_e.**
+  J is affine in mean censored time to first intercept. POI = mean_e 1[intercepted].
 - **S0:** the native 36-dwell cycle from t = 0. Each dwell starts at max(nominal time, earliest
   retune-feasible start), so for rho > 0 S0 is delayed, never reordered.
-- **S6:** perfect-future oracle (uses labels and future pulses) under the same dwell set
-  D = {0.05, 0.1} s, channelization (500 MHz) and retune cost rho(b, b') = rho if b != b', first tune free.
-  Rate-greedy over feasible dwells (gain in J per elapsed second, including waiting and retune), with
-  **S0 embedded as a candidate**, so J(S6) >= J(S0) by construction.
-- **S6 is a lower bound** on the best achievable J, because the exact problem is NP-hard. Measured
-  headroom is therefore conservative.
-- Paired differences: POI = S6 - S0; time to first intercept is reported as S6 - S0 (negative is
-  better) and as the **reduction** S0 - S6 (positive is better). "Lower 95 % CI > 0" is applied to
-  POI difference and to the **reduction**.
-- CI: paired bootstrap over emitters inside the scene (10,000 resamples, seed 0).
+- **S6:** perfect-future oracle under the same D, channelization and rho. Beam search (width 5,
+  branch 4, score = gain so far + optimistic estimate of the remaining emitters) with rate-greedy and
+  S0 as embedded candidates, so J(S6) >= J(S0) by construction. S6 is still a lower bound on the optimum.
+- **Correction to the earlier greedy oracle:** it credited `1 - (t_first - t0)/T` per new emitter, which
+  includes a `t0/T` bonus that is not part of the real marginal gain (`1 - t_first/T`). It is fixed. The
+  single-scene numbers in the previous commit (`c5aea6a`) came from the flawed greedy and are
+  superseded: for `config_1` at rho = 0, S6 mean TTFI is now 0.09 s (was 0.30 s).
 
-### Numbers (config_1, K = 1, 19 emitters)
+### Scene-level paired differences, S6 - S0 (mean over scenes, 95 % CI over scenes)
 
-| rho (s) | POI S0 | POI S6 | dPOI (S6-S0), 95 % CI | Mean TTFI S0 (s) | Mean TTFI S6 (s) | TTFI S6-S0 (s), 95 % CI | J S0 | J S6 | Primary? |
-|---:|---:|---:|---|---:|---:|---|---:|---:|---|
-| 0 | 0.842 | 1.000 | +0.158 [0.000, 0.316] | 3.385 | 0.297 | -3.088 [-5.666, -1.100] | 0.887 | 0.990 | no |
-| 0.005 | 0.842 | 0.895 | +0.053 [-0.158, 0.263] | 3.640 | 2.280 | -1.360 [-5.246, 3.002] | 0.879 | 0.924 | no |
-| 0.02 | 0.895 | 0.842 | -0.053 [-0.263, 0.158] | 2.842 | 2.826 | -0.017 [-3.853, 4.161] | 0.905 | 0.906 | no |
-| 0.05 | 0.789 | 0.842 | +0.053 [-0.211, 0.316] | 5.649 | 2.826 | -2.823 [-7.791, 2.217] | 0.812 | 0.906 | no |
+| rho (s) | dPOI | d mean TTFI (s) | dJ | scenes with lower CI > 0: POI / TTFI | Primary / total scenes |
+|---:|---|---|---|---|---|
+| 0.0 | +0.049 [+0.027, +0.077] | -1.82 [-2.31, -1.42] | +0.061 [+0.047, +0.077] | 0 / 30 | **0** / 31 |
+| 0.005 | +0.045 [+0.022, +0.073] | -1.88 [-2.39, -1.48] | +0.063 [+0.049, +0.080] | 0 / 28 | **0** / 31 |
+| 0.02 | +0.058 [+0.031, +0.088] | -2.51 [-3.15, -1.96] | +0.084 [+0.065, +0.105] | 1 / 28 | **1** / 31 |
+| 0.05 | +0.053 [+0.026, +0.085] | -2.79 [-3.37, -2.28] | +0.093 [+0.076, +0.112] | 2 / 27 | **2** / 31 |
 
-Raw output: `results/gate2_headroom.json`.
+(TTFI is reported as S6 - S0, so negative is better. "Lower CI > 0" for TTFI is applied to the reduction S0 - S6.)
+
+Mean levels across scenes (S0 / S6 / S3):
+
+| rho (s) | POI | Mean TTFI (s) | J | Unique pulses intercepted |
+|---:|---|---|---|---|
+| 0.0 | 0.951 / 1.000 / 0.217 | 1.84 / 0.02 / 17.24 | 0.939 / 0.999 / 0.425 | 15,286 / 1,157 / 57,656 |
+| 0.005 | 0.950 / 0.995 / 0.225 | 2.03 / 0.15 / 17.05 | 0.932 / 0.995 / 0.432 | 14,270 / 1,145 / 56,342 |
+| 0.02 | 0.937 / 0.995 / 0.252 | 2.68 / 0.16 / 16.35 | 0.911 / 0.995 / 0.455 | 11,075 / 1,106 / 78,384 |
+| 0.05 | 0.937 / 0.990 / 0.288 | 3.09 / 0.30 / 15.60 | 0.897 / 0.990 / 0.480 | 8,876 / 1,119 / 71,228 |
 
 ### Reading the numbers
 
-- **rho = 0:** S6 intercepts all 19 emitters in 16 dwells and cuts mean time to first intercept from 3.39 s
-  to 0.30 s. The TTFI CI excludes 0. The POI CI has lower bound exactly 0.000, because only 3 of 19
-  emitters differ, so the strict rule (lower CI > 0 for both) fails.
-- **rho > 0:** the CIs include 0 for every metric, so headroom is unresolved at this sample size.
-- **rho = 0.02:** headroom is about zero (dJ = +0.0006). This is probably the greedy oracle's weakness and not
-  evidence that no headroom exists: S6 at rho = 0.05 has the same J as at rho = 0.02, while S0 gets worse.
-  A stronger oracle (beam search or dynamic programming) is needed before reading anything into large rho.
-- S0 is not monotone in rho (J 0.887, 0.879, 0.905, 0.812), because delays shift S0's phase relative to the bursts.
-- **The S0 embedding matters.** On synthetic worlds the greedy oracle alone fell below S0 in 5 of
-  18 cases (by up to 0.13 in J), mostly at high rho. On `config_1` the greedy oracle wins at every rho.
+- **Headroom is real at the population level.** J improves in all 31 scenes at every rho, and the
+  population CIs for dPOI, dTTFI and dJ all exclude zero. The oracle used the beam result in 18-19 scenes
+  and the greedy result in 12-13, and S0 never won. Neither search fell below S0 in any scene.
+- **The strict primary rule is almost empty: 0, 0, 1 and 2 of 31 scenes** at rho = 0, 0.005, 0.02, 0.05.
+  The cause is the POI half of the rule: S0 already intercepts every emitter in 14-18 of 31 scenes, scenes
+  have a median of 15 emitters, and the POI difference is discrete, so a within-scene bootstrap
+  rarely gets a lower bound above 0. The TTFI half passes in 27-30 of 31 scenes. The rule as written does not separate
+  scenes with headroom from scenes without it. **This is a decision for you** (for example, a TTFI-only or
+  J-based primary rule, or restricting to scenes where S0's POI is below 1). I have not changed it.
+- **Yield is not coverage.** S6 intercepts far fewer pulses than S0 (about 1,100 vs 9,000-15,000 per scene) while
+  reaching more emitters sooner.
 
-### Limits
+## Gate 3 - camping check (S3, EWMA-greedy on band rate)
 
-- **One scene only.** Only `stare/train_stare/config_1` is local. The population-level
-  analysis (primary = scenes whose own lower 95 % CI > 0 for both metrics; secondary = all scenes) is
-  implemented in `radar_replay.headroom.population_summary`, but with one scene it reports no scene-level CI.
-  The CIs above are over 19 emitters inside one scene.
-- **Primary population:** with the strict rule, `config_1` is **not** primary at rho = 0 (POI lower bound = 0.000)
-  and not primary at any other rho.
-- Headroom is measured against the native schedule on the stare-only world, as frozen by Gate 1.
-- The objective definition above is my proposal and is not yet preregistered.
+**Result: PASS. Camping signature present at every rho. S3 is recorded as the cautionary arm.**
 
-## Reproduce Gate 2
+- **S3 definition (locked, not tuned):** a causal policy that sees only its own observations. It first
+  visits every band once in index order, then repeatedly dwells (shortest element of D, 0.05 s) on
+  `argmax_b  lambda_hat_b * v_b(t)`, where `lambda_hat_b` is an EWMA (alpha = 0.3) of pulses per second
+  on band b, and the **staleness weight is v_b(t) = 1 + eta * min(1, (t - L_b) / T_ref)**,
+  with **eta = 1.0, T_ref = 2.15 s** (one native cycle) and L_b the end of the last dwell on band b.
+- **Signature, declared before the full run:** camping is present iff the S3 - S0 yield difference has a
+  lower 95 % CI above 0 AND the POI difference has an upper 95 % CI below 0. (I had seen one S3 run on one scene,
+  `config_1002`, as a smoke test before fixing the rule. The rule was not adjusted afterwards.)
+
+S3 - S0, scene-level mean [95 % CI over 31 scenes]:
+
+| rho (s) | d unique pulses | dPOI | d mean TTFI (s) | dJ | d top-3 band dwell share | Signature |
+|---:|---|---|---|---|---|---|
+| 0.0 | +42,370 [+16,530, +72,978] | -0.733 [-0.805, -0.653] | +15.40 [+13.61, +17.01] | -0.513 [-0.567, -0.454] | +0.805 [+0.804, +0.805] | yes |
+| 0.005 | +42,072 [+17,080, +71,994] | -0.725 [-0.796, -0.646] | +15.02 [+13.25, +16.64] | -0.501 [-0.555, -0.442] | +0.802 [+0.799, +0.804] | yes |
+| 0.02 | +67,308 [+32,146, +111,207] | -0.685 [-0.761, -0.604] | +13.68 [+11.96, +15.34] | -0.456 [-0.511, -0.399] | +0.796 [+0.795, +0.797] | yes |
+| 0.05 | +62,352 [+35,080, +93,192] | -0.649 [-0.729, -0.568] | +12.51 [+10.84, +14.14] | -0.417 [-0.471, -0.361] | +0.793 [+0.792, +0.794] | yes |
+
+- S3 collects about 4-10x as many pulses as S0 (yield up) while intercepting about 0.65-0.73 fewer of the emitters per
+  scene and taking 12-15 s longer to first intercept. It puts about 94 % of its dwell time on three bands (S0: 14 %).
+- J(S3) is 0.51-0.57 below J(S6) on average. Maximizing pulse yield and maximizing coverage are different
+  objectives, which is the cautionary point.
+- **Caveat:** the staleness weight only reaches a factor of 2, so it cannot offset band-rate differences of
+  several orders of magnitude. The result shows what this locked weight does, not that no staleness weight
+  could prevent camping. A larger eta was not tested.
+
+## Reproduce
 
 ```
-PYTHONPATH=src python -m radar_replay.headroom --json results/gate2_headroom.json
+pip install -r requirements.txt
+python scripts/select_and_download_scenes.py      # needs Hugging Face access; train_stare only
+python -m pytest -q
+PYTHONPATH=src python -m radar_replay.fidelity --json results/gate1_fidelity.json
+PYTHONPATH=src python -m radar_replay.p0 --json results/p0_multiscene.json
 ```
 
-## Status of gates
+`results/gate2_headroom.json` (single-scene config_1, refreshed with the beam oracle) comes from
+`PYTHONPATH=src python -m radar_replay.headroom --json results/gate2_headroom.json`.
 
-| Gate | Status |
-|---|---|
-| 1 - replay fidelity >= 99 % | **FAIL**, fallback applied: stare-only world, S0 = replayed native schedule |
-| 2 - headroom of S6 over S0 | **Headroom present but unresolved statistically.** rho = 0: TTFI reduction 3.09 s [1.10, 5.67], dPOI +0.158 [0.000, 0.316]. No STOP. Only one scene, so the primary population is empty under the strict rule. More scenes are needed. |
-| Remaining P0 gates | not yet run |
+## Final P0 pass/fail summary
+
+| Item | Result | Status |
+|---|---|---|
+| Gate 1 - replay fidelity >= 99 % | 0.00 % (0 / 17,618 pulses matched; scan and stare are independent realizations of the same scene) | **FAIL**, fallback applied: stare-only world, S0 = replayed native schedule |
+| Gate 2 - headroom, S6 over S0 | 31 / 31 scenes improve in J. rho = 0: dPOI +0.049 [+0.027, +0.077], dTTFI -1.82 [-2.31, -1.42] s, dJ +0.061 [+0.047, +0.077] | **PASS** (headroom present, no STOP) |
+| Gate 2 - primary population (strict rule) | 0 / 31 at rho = 0, 0 at 0.005, 1 at 0.02, 2 at 0.05 | **FLAG**: rule degenerate on POI, decision needed |
+| Gate 3 - camping check (S3) | yield up, coverage down at all rho (see table) | **PASS**: S3 is the cautionary arm |
+| Receiver count K | 1 (TSRD native); K = 2 supported in the harness and tested, not used in Gates 2-3 | K = 1 |
+| Scenes / emitters | 31 train_stare scenes (small, <= 30 MiB), 442 emitters, 4 rho values | no test split touched |
+| Dataset revision | `112dd8866f5dff5b015438c26227f7fe152e54d1` (v1.4.1) | pinned |
+| Test suite | 63 tests | all pass |
+
+**Open decisions before Phase 2:** (1) the primary-population rule; (2) the scene-size bias of the 30 MiB cap;
+(3) whether the Gate 1 fallback (no pulse-level fidelity against native scans) is acceptable for the paper;
+(4) the preregistration (`docs/preregistration.md`) still has to be written and hashed before any test-split use.
