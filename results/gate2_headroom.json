@@ -1,0 +1,274 @@
+{
+  "0.0": {
+    "scenes": [
+      {
+        "stare_file": "data/tsrd_raw/stare/train_stare/config_1.h5",
+        "k": 1,
+        "rho": {
+          "base_s": 0.0,
+          "per_band_s": 0.0
+        },
+        "S0": {
+          "n_emitters": 19,
+          "poi": 0.8421052631578947,
+          "mean_ttfi_s": 3.3854419187290334,
+          "J": 0.8871519360423655
+        },
+        "S6": {
+          "n_emitters": 19,
+          "poi": 1.0,
+          "mean_ttfi_s": 0.29727577753790313,
+          "J": 0.9900908074154032
+        },
+        "oracle_info": {
+          "J_greedy": 0.9900908074154032,
+          "J_s0": 0.8871519360423655,
+          "used": "greedy",
+          "n_dwells": 16
+        },
+        "delta_poi_S6_minus_S0": {
+          "mean": 0.15789473684210525,
+          "ci95": [
+            0.0,
+            0.3157894736842105
+          ]
+        },
+        "delta_mean_ttfi_s_S6_minus_S0": {
+          "mean": -3.08816614119113,
+          "ci95": [
+            -5.665981154717452,
+            -1.0996152824711896
+          ]
+        },
+        "ttfi_reduction_s_S0_minus_S6": {
+          "mean": 3.08816614119113,
+          "ci95": [
+            1.099615282471189,
+            5.665981154717452
+          ]
+        },
+        "delta_J": 0.1029388713730377,
+        "primary": false,
+        "ci_method": "paired bootstrap over emitters within the scene (10000 resamples, seed 0)"
+      }
+    ],
+    "population": {
+      "n_scenes": 1,
+      "n_primary": 0,
+      "delta_poi": {
+        "mean": 0.15789473684210525,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      },
+      "ttfi_reduction_s": {
+        "mean": 3.08816614119113,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      }
+    }
+  },
+  "0.005": {
+    "scenes": [
+      {
+        "stare_file": "data/tsrd_raw/stare/train_stare/config_1.h5",
+        "k": 1,
+        "rho": {
+          "base_s": 0.005,
+          "per_band_s": 0.0
+        },
+        "S0": {
+          "n_emitters": 19,
+          "poi": 0.8421052631578947,
+          "mean_ttfi_s": 3.640097783713916,
+          "J": 0.8786634072095362
+        },
+        "S6": {
+          "n_emitters": 19,
+          "poi": 0.8947368421052632,
+          "mean_ttfi_s": 2.279937419339678,
+          "J": 0.9240020860220108
+        },
+        "oracle_info": {
+          "J_greedy": 0.9240020860220108,
+          "J_s0": 0.8786634072095362,
+          "used": "greedy",
+          "n_dwells": 14
+        },
+        "delta_poi_S6_minus_S0": {
+          "mean": 0.05263157894736842,
+          "ci95": [
+            -0.15789473684210525,
+            0.2631578947368421
+          ]
+        },
+        "delta_mean_ttfi_s_S6_minus_S0": {
+          "mean": -1.3601603643742382,
+          "ci95": [
+            -5.246082506795249,
+            3.0019596883982893
+          ]
+        },
+        "ttfi_reduction_s_S0_minus_S6": {
+          "mean": 1.3601603643742382,
+          "ci95": [
+            -3.0019596883982897,
+            5.246082506795249
+          ]
+        },
+        "delta_J": 0.045338678812474664,
+        "primary": false,
+        "ci_method": "paired bootstrap over emitters within the scene (10000 resamples, seed 0)"
+      }
+    ],
+    "population": {
+      "n_scenes": 1,
+      "n_primary": 0,
+      "delta_poi": {
+        "mean": 0.05263157894736842,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      },
+      "ttfi_reduction_s": {
+        "mean": 1.3601603643742382,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      }
+    }
+  },
+  "0.02": {
+    "scenes": [
+      {
+        "stare_file": "data/tsrd_raw/stare/train_stare/config_1.h5",
+        "k": 1,
+        "rho": {
+          "base_s": 0.02,
+          "per_band_s": 0.0
+        },
+        "S0": {
+          "n_emitters": 19,
+          "poi": 0.8947368421052632,
+          "mean_ttfi_s": 2.8422139127179213,
+          "J": 0.905259536242736
+        },
+        "S6": {
+          "n_emitters": 19,
+          "poi": 0.8421052631578947,
+          "mean_ttfi_s": 2.8256845101879953,
+          "J": 0.9058105163270668
+        },
+        "oracle_info": {
+          "J_greedy": 0.9058105163270668,
+          "J_s0": 0.905259536242736,
+          "used": "greedy",
+          "n_dwells": 13
+        },
+        "delta_poi_S6_minus_S0": {
+          "mean": -0.05263157894736842,
+          "ci95": [
+            -0.2631578947368421,
+            0.15789473684210525
+          ]
+        },
+        "delta_mean_ttfi_s_S6_minus_S0": {
+          "mean": -0.01652940252992584,
+          "ci95": [
+            -3.8531131086553962,
+            4.161176260155629
+          ]
+        },
+        "ttfi_reduction_s_S0_minus_S6": {
+          "mean": 0.01652940252992584,
+          "ci95": [
+            -4.161176260155629,
+            3.853113108655396
+          ]
+        },
+        "delta_J": 0.0005509800843307433,
+        "primary": false,
+        "ci_method": "paired bootstrap over emitters within the scene (10000 resamples, seed 0)"
+      }
+    ],
+    "population": {
+      "n_scenes": 1,
+      "n_primary": 0,
+      "delta_poi": {
+        "mean": -0.05263157894736842,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      },
+      "ttfi_reduction_s": {
+        "mean": 0.01652940252992584,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      }
+    }
+  },
+  "0.05": {
+    "scenes": [
+      {
+        "stare_file": "data/tsrd_raw/stare/train_stare/config_1.h5",
+        "k": 1,
+        "rho": {
+          "base_s": 0.05,
+          "per_band_s": 0.0
+        },
+        "S0": {
+          "n_emitters": 19,
+          "poi": 0.7894736842105263,
+          "mean_ttfi_s": 5.648984538662364,
+          "J": 0.8117005153779212
+        },
+        "S6": {
+          "n_emitters": 19,
+          "poi": 0.8421052631578947,
+          "mean_ttfi_s": 2.8256845101879953,
+          "J": 0.9058105163270668
+        },
+        "oracle_info": {
+          "J_greedy": 0.9058105163270668,
+          "J_s0": 0.8117005153779212,
+          "used": "greedy",
+          "n_dwells": 13
+        },
+        "delta_poi_S6_minus_S0": {
+          "mean": 0.05263157894736842,
+          "ci95": [
+            -0.21052631578947367,
+            0.3157894736842105
+          ]
+        },
+        "delta_mean_ttfi_s_S6_minus_S0": {
+          "mean": -2.8233000284743697,
+          "ci95": [
+            -7.790560403579543,
+            2.217315339263971
+          ]
+        },
+        "ttfi_reduction_s_S0_minus_S6": {
+          "mean": 2.8233000284743697,
+          "ci95": [
+            -2.2173153392639717,
+            7.790560403579543
+          ]
+        },
+        "delta_J": 0.09411000094914557,
+        "primary": false,
+        "ci_method": "paired bootstrap over emitters within the scene (10000 resamples, seed 0)"
+      }
+    ],
+    "population": {
+      "n_scenes": 1,
+      "n_primary": 0,
+      "delta_poi": {
+        "mean": 0.05263157894736842,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      },
+      "ttfi_reduction_s": {
+        "mean": 2.8233000284743697,
+        "ci95": null,
+        "level": "single scene: no scene-level CI"
+      }
+    }
+  }
+}

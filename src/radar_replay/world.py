@@ -59,3 +59,8 @@ class StareWorld:
 
     def _labels_for(self, idx: np.ndarray) -> np.ndarray:
         return self._labels[idx].copy()
+
+    def _first_pulse_by_label(self) -> dict:
+        labs, first = np.unique(self._labels, return_index=True)
+        return {int(l): float(self._pdws[i, 0]) for l, i in zip(labs, first)}
+

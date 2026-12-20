@@ -225,3 +225,22 @@ class PostHocScorer:
 
     def emitters_seen(self) -> set:
         return set(self.unique_labels().tolist())
+
+    def first_intercept_times(self) -> dict:
+        """label -> ToA (s) of the earliest intercepted pulse of that emitter."""
+        out: dict = {}
+        for r in self._records:
+            if len(r._idx) == 0:
+                continue
+            labs = self._world._labels_for(r._idx)
+            toa = self._world._rows(r._idx)[:, 0]
+            for lab in np.unique(labs):
+                t = float(toa[labs == lab].min())
+                if lab not in out or t < out[lab]:
+                    out[lab] = t
+        return {int(k): v for k, v in out.items()}
+
+    def emitter_first_pulse_times(self) -> dict:
+        """label -> ToA (s) of the emitter's first pulse anywhere in the capture (all emitters)."""
+        return self._world._first_pulse_by_label()
+
