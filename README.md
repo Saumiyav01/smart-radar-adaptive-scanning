@@ -505,6 +505,19 @@ Prediction
 
 ---
 
+## Running the Tests
+
+The replay harness and Gate 1 fidelity checks have pytest suites in `tests/`:
+
+```bash
+pip install -r requirements.txt
+pytest
+```
+
+`pytest.ini` already sets `pythonpath = src` and `testpaths = tests`.
+
+---
+
 ## 18. Key Takeaway
 
 The project demonstrates a complete closed-loop adaptive radar scanning architecture:
