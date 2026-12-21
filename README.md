@@ -1,545 +1,392 @@
+<div align="center">
+
 # Smart Radar Adaptive Scanning
 
-### GRU-Based Temporal Prediction and Bayesian Adaptive Scan Scheduling
+**A strictly causal replay harness and pre-registered evaluation of dwell scheduling for a wideband ESM receiver, on the Turing Synthetic Radar Dataset**
 
-A research prototype for intelligent radar spectrum scanning using the **Turing Synthetic Radar Dataset (TSRD)**.
+![Python](https://img.shields.io/badge/Python-3.12-91CDA8?labelColor=20262D&style=flat-square)
+![NumPy](https://img.shields.io/badge/NumPy-2.2.6-91CDA8?labelColor=20262D&style=flat-square)
+![h5py](https://img.shields.io/badge/h5py-3.16.0-91CDA8?labelColor=20262D&style=flat-square)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7.1-91CDA8?labelColor=20262D&style=flat-square)
+![TSRD](https://img.shields.io/badge/Hugging%20Face-TSRD%20v1.4.1-91CDA8?labelColor=20262D&style=flat-square)
+![pytest](https://img.shields.io/badge/pytest-182%20passed-91CDA8?labelColor=20262D&style=flat-square)
+![SHA-256 locks](https://img.shields.io/badge/pre--registration-SHA--256%20locks%20verified-DDF3E5?labelColor=20262D&style=flat-square)
+![K2](https://img.shields.io/badge/K2-met%20%E2%80%A2%20S8%20falsified%20vs%20S0-E9AFC2?labelColor=20262D&style=flat-square)
 
-The system predicts emitter timing, estimates emitter state, calculates scan priority, predicts rendezvous windows, and adaptively selects the next scan using Thompson Sampling.
+</div>
 
----
-
-## 1. System Overview
-
-```text
-RAW INTERLEAVED PDWs
-        ↓
-PDW Association / Tracking
-        ↓
-Temporal Feature Extraction
-        ↓
-Timing GRU
-        ↓
-Bayesian State Estimation
-        ↓
-Priority / Risk Score
-        ↓
-Rendezvous Prediction
-        ↓
-Thompson Sampling
-        ↓
-Adaptive Scan
-        ↓
-HIT / MISS
-        ↓
-Bayesian Update
-```
-
-The core idea is:
-
-> **Predict when an emitter is likely to appear, estimate its current state, and allocate limited scan opportunities accordingly.**
+<p align="center">
+  <a href="#key-finding">Key Finding</a> &nbsp;|&nbsp;
+  <a href="#overview">Overview</a> &nbsp;|&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;|&nbsp;
+  <a href="#working-principle">Working Principle</a> &nbsp;|&nbsp;
+  <a href="#software-and-implementation">Software</a> &nbsp;|&nbsp;
+  <a href="#features-and-capabilities">Features</a> &nbsp;|&nbsp;
+  <a href="#results-and-verification">Results</a> &nbsp;|&nbsp;
+  <a href="#installation-and-quick-start">Quick Start</a> &nbsp;|&nbsp;
+  <a href="#technical-challenges-and-engineering-decisions">Decisions</a> &nbsp;|&nbsp;
+  <a href="#limitations-and-disclosures">Limitations</a> &nbsp;|&nbsp;
+  <a href="#roadmap">Roadmap</a> &nbsp;|&nbsp;
+  <a href="#references-and-acknowledgements">References</a>
+</p>
 
 ---
 
-## 2. Dataset
+## Key Finding
 
-The project uses the **Turing Synthetic Radar Dataset (TSRD)**.
+> **Bottom line.** On 29 held-out TSRD test scenes, the pre-registered scheduler **S8 v2 (Rung 1) does not beat the native periodic schedule S0**: its J is lower by 0.036, 95% CI [-0.071, -0.005], so the pre-registered falsification condition **K2 is met**. Headroom exists (the full-future oracle S6 beats S0 by 0.094 [+0.074, +0.116], so K1 is not met), but a causal policy using the locked forecaster does not reach it. The forecaster's predictability index is about 1 (no better than timing windows blindly), and this is reported as a null result.
 
-Primary experiment:
+| Policy (29 scenes, mean over scenes) | J [95% CI] | POI [95% CI] | Mean TTFI, s [95% CI] | Dwell efficiency |
+|---|---|---|---|---|
+| **S0** native periodic schedule | 0.899 [0.878, 0.919] | 0.910 [0.875, 0.942] | 3.02 [2.43, 3.65] | 0.65 |
+| **S8 v2, Rung 1** (locked) | 0.864 [0.826, 0.897] | 0.894 [0.839, 0.941] | 4.08 [3.10, 5.23] | 0.88 |
+| **S6** full-future oracle (lower bound on the optimum) | 0.994 [0.988, 0.998] | 0.997 [0.991, 1.000] | 0.19 [0.06, 0.35] | 19.33 |
 
-```text
-scan/train_scan/config_0.h5
-```
-
-| Property                   |   Value |
-| -------------------------- | ------: |
-| PDWs                       | 169,617 |
-| Raw features               |       5 |
-| Observed emitters          |      72 |
-| Transmitter configurations |      96 |
-
-### Raw Features
-
-* Time of Arrival (ToA)
-* Frequency
-* Pulse Width
-* Angle of Arrival (AoA)
-* Amplitude
-
-Emitter labels were used only for development-time tracking and evaluation, not as model input.
+Source: `results/e1_summary.json`, `results/e1_headline.csv`. J is the mean over emitters of `1 - latency / T` (latency to first intercept, censored at the 30 s horizon). S8's higher dwell efficiency (emitters intercepted per dwell-second) does not translate into a better J. Full table: [E1](#e1-held-out-test-sample).
 
 ---
 
-## 3. Feature Engineering
+## Overview
 
-Seven temporal features were generated:
+**Problem.** A wideband ESM receiver can listen to one frequency band at a time. It must choose which band, when, and for how long to dwell, and retuning between bands costs time. The objective used here is how quickly each emitter in the scene is first intercepted.
 
-```text
-log_delta_toa
-frequency
-pulse_width
-sin_aoa
-cos_aoa
-amplitude
-zero_delta_flag
-```
+**Motivation.** The question under test is whether forecasting *when* a dwell will see a pulse (the "decision event") lets a causal scheduler beat the native periodic sweep and bandit baselines under retune cost.
 
-### Timing Transformation
+**What the repository contains.**
+- A **replay harness** over full-band TSRD stare captures in which a policy sees only the pulses whose leading edge falls inside the dwell it executed. Emitter IDs, true periods and unexecuted pulses never enter a policy.
+- **Baselines S0-S7**, a **beam-search oracle S6**, and the proposed scheduler **S8 v2**, built on a three-rung forecaster ladder.
+- A **pre-registration** (hash-locked before any test file was fetched), one hash-locked amendment, and per-experiment protocols committed before each test-split run.
+- The executed experiments **P0 gates, E1-E5 and D1**, with results, tests and a negative headline finding.
 
-```text
-log_delta_toa = log(1 + ΔToA)
-```
-
-This reduces the effect of the highly heavy-tailed timing distribution.
-
-### AoA Encoding
-
-```text
-sin(AoA)
-cos(AoA)
-```
-
-is used to avoid the discontinuity around ±180°.
+**Main engineering contribution.** A leakage-audited, reproducible evaluation pipeline: byte-exact SHA-256 locks, fixed seeds, paired bootstrap CIs (10,000 resamples, seed 0), and counterfactual-world audits that show each causal policy behaves identically when every label and every unexecuted pulse is replaced.
 
 ---
 
-## 4. Data Preparation
+## Architecture
 
-Each emitter track was split chronologically:
+```mermaid
+flowchart LR
+  subgraph TRUTH["Ground truth: never visible to a policy"]
+    W["StareWorld<br/>ToA-sorted PDWs, private labels"]
+  end
+  subgraph ENV["ReplayEnv: K = 1 or 2 channels, RetuneCost"]
+    X["execute(Action)<br/>checks band, tau in D, start >= free time + rho"]
+  end
+  subgraph POL["Causal policy: sees only what it intercepted"]
+    C["PolicyContext<br/>public receiver state"]
+    O["Observation<br/>read-only in-window PDW copy"]
+    L["InterceptLogger<br/>nested labels, epsilon-probes"]
+    F["Forecaster ladder<br/>Rung 0, 1, 2"]
+    A["Action<br/>band, start, tau, channel"]
+  end
+  subgraph OFF["Offline only"]
+    P["PostHocScorer<br/>labels, de-duplication, J, POI, TTFI"]
+  end
+  W -->|"in-window, in-band pulses"| X
+  X --> O
+  X --> C
+  O --> L
+  O --> F
+  C --> F
+  F --> A
+  A --> X
+  X -.->|"execution records"| P
+  W -.->|"labels"| P
 
-```text
-70% Training
-15% Validation
-15% Test
+  classDef truth fill:#F9E4EB,stroke:#E9AFC2,color:#20262D;
+  classDef env fill:#FFFFFF,stroke:#20262D,color:#20262D;
+  classDef pol fill:#DDF3E5,stroke:#91CDA8,color:#20262D;
+  classDef off fill:#F9E4EB,stroke:#E9AFC2,color:#20262D;
+  class W truth;
+  class X env;
+  class C,O,L,F,A pol;
+  class P off;
 ```
 
-The primary model uses a:
-
-```text
-32-PDW temporal window
-```
-
-Sequence shapes:
-
-| Split      | Shape             |
-| ---------- | ----------------- |
-| Train      | `(116667, 32, 7)` |
-| Validation | `(23646, 32, 7)`  |
-| Test       | `(23673, 32, 7)`  |
+**Isolation boundary.** `StareWorld` keeps the PDW stream and the emitter labels private. `ReplayEnv.execute` returns an `Observation` that is a read-only copy of only the pulses inside the executed window and band, and `PolicyContext` carries only public receiver state (current band, free time, dwell set, retune cost, horizon, and the other channel's last window when K = 2). Labels are reachable only through `PostHocScorer`, which is built after a run and never passed to a policy. The one exception is S7, an association-oracle diagnostic that receives emitter IDs and is flagged `uses_ground_truth`. `radar_replay.audit.leakage_audit` re-runs a policy in a counterfactual world with every label replaced and every pulse outside the executed windows changed, and requires an identical transcript.
 
 ---
 
-## 5. Timing GRU
+## Working Principle
 
-The final timing-focused GRU is:
-
-```text
-32 × 7 Input
-     ↓
-   GRU(64)
-     ↓
- Dropout(0.20)
-     ↓
- Dense(32, ReLU)
-     ↓
- Dense(1)
-     ↓
-Predicted next ΔToA
-```
-
-### Configuration
-
-| Parameter     |  Value |
-| ------------- | -----: |
-| GRU units     |     64 |
-| Dropout       |   0.20 |
-| Dense         |     32 |
-| Optimizer     |   Adam |
-| Learning rate |  0.001 |
-| Loss          |  Huber |
-| Epochs        |     30 |
-| Parameters    | 16,129 |
+1. **Verify the locks.** Experiment runners recompute the SHA-256 of `docs/preregistration.md`, `docs/preregistration_amendment_s8.md` and the Rung 1 isotonic artifact (`radar_replay.e1.check_locks`) and refuse to open test files without `--allow-test`. The test sample is checked against the SHA-256 in `results/e1_test_manifest.json`.
+2. **Replay with retune accounting.** Time is in seconds. An action `(band, start, tau)` is infeasible if `tau` is not in the dwell set D or if `start` is earlier than the channel's free time plus the retune cost `rho(b, b')`. The first tune is free, and no pulse is observed during a retune. Primary cell: 500 MHz bands, D1 = {0.05, 0.1} s, rho = 0.02 s, K = 1.
+3. **Forecast the dwell event** `Y = 1[the dwell intercepts at least one pulse]` from the receiver's own history:
+   - **Rung 0:** empirical renewal ("comb") hazard, `P = 1 - S(e + tau) / S(e)` over the band's intercepted inter-pulse gaps, falling back to a Poisson rate when history is thin.
+   - **Rung 1 (primary):** Rung 0 followed by an isotonic map, fit once on an independent fold and frozen (`results/phase3_models/isotonic_rung1.json`).
+   - **Rung 2 (challenger):** gradient-boosted trees on Rung 1 plus timing and persistence features. Reported beside Rung 1, never primary.
+4. **Schedule with frozen S8 v2.** Choose the band, dwell and start offset maximizing `G = (v * P + nu * 1[band never visited]) / (tau + rho)`, with staleness `v = 1 + eta * (t - L_b) / T_ref`, **eta = 5 (unbounded), nu = 1.0, T_ref = 2.15 s**. Start offsets are {0, 0.05, 0.1, 0.2} s.
+5. **Log with balanced epsilon-probes.** The behavior mixture is `mu = (1 - eps) * mu0 + eps * pi`, with `pi` uniform over the 72 (band, dwell) arms and eps in {0%, 2%, 5%}. The executed arm's propensity is stored exactly, and the importance ratio is at most 1/eps.
+6. **Score offline.** J, POI, mean time to first intercept (TTFI), pulse yield, dwell efficiency and regret versus S6 come from `PostHocScorer`. Intervals are paired bootstrap over scenes (10,000 resamples, seed 0), with Holm correction for the S8-versus-baseline family.
 
 ---
 
-## 6. GRU Results
+## Software and Implementation
 
-### Timing-Only GRU — Validation
+```text
+smart-radar-adaptive-scanning/
+|-- README.md
+|-- requirements.txt            pinned dependencies
+|-- pytest.ini                  pythonpath = src
+|-- .gitattributes              byte-exact (-text) locked files
+|-- .gitignore                  data/* ignored except data/splits/
+|-- radar_scheduling.ipynb      legacy prototype (see Technical Challenges)
+|-- src/radar_replay/
+|   |-- world.py                StareWorld: PDW stream, private labels
+|   |-- actions.py              Action, Channelization (250/500/1000 MHz), RetuneCost
+|   |-- env.py                  ReplayEnv, PolicyContext, Observation, PostHocScorer
+|   |-- logger.py               nested sub-window labels, ProbeMixture (epsilon-probes), IPW weights
+|   |-- forecast.py             BandHistory, Rung 0, isotonic Rung 1, tree Rung 2
+|   |-- s8.py                   S8Policy, FROZEN_V2, frozen_s8
+|   |-- baselines.py            S1, S2, S4, S4b, S5a-c, S7, uniform-sweep S0
+|   |-- headroom.py             S0 policy, S6 beam oracle, objective J, bootstrap
+|   |-- camping.py              S3 (EWMA band-rate policy), camping metrics
+|   |-- fidelity.py             Gate 1: scan-versus-stare replay fidelity
+|   |-- predictability.py       Pi-hat, IPW Pi-hat
+|   |-- calibration.py          binned ECE, Monte Carlo null floor, window coverage
+|   |-- regimes.py              PRI regime rule (constant, stagger, jitter, agile, bursty)
+|   |-- splits.py               hash-verified train/validation and leave-one-out manifests
+|   |-- audit.py                counterfactual-world leakage audit
+|   |-- p0.py, phase3.py, phase3b.py     gate runner, forecaster ladder, S8 selection
+|   |-- e1.py ... e5.py, e5_analysis.py, d1.py     experiment runners
+|-- tests/                      13 pytest files (182 tests)
+|-- docs/
+|   |-- preregistration.md, .sha256              locked
+|   |-- preregistration_amendment_s8.md, .sha256 locked
+|   |-- e1_protocol.md ... e5_d1_protocol.md     written before each run
+|   |-- REPO_LAYOUT.md                           early layout note (partial)
+|-- data/splits/                4 split manifests + SPLITS_INDEX.json hash index (tracked)
+|-- results/                    JSON, CSV and Markdown outputs of every experiment
+|-- scripts/                    scene selection/download, E2 exploratory contrasts
+```
 
-| Metric            |      Result |
-| ----------------- | ----------: |
-| Normalized MAE    |  **0.4102** |
-| Physical ΔToA MAE | **2729.95** |
-| Median error      |   **39.86** |
-| P90 error         |  **261.27** |
-| P95 error         |  **519.63** |
+Raw `.h5` captures are never tracked: `data/*` is ignored except `data/splits/`.
 
-> **0.4102 is a validation result, not a held-out test result.**
+### Pre-Registration Hash Locks
 
-### Held-Out Multi-Output GRU Test
+| Artifact | SHA-256 |
+|---|---|
+| `docs/preregistration.md` | `44e8c81e51070b3a237046c039f7731f6aff8556846df3af771195b3115410b2` |
+| `docs/preregistration_amendment_s8.md` | `5c682510ae7eddddf12ff0cd0e30c8a2985f3f3c1993b32acaa8388d7fb3b716` |
+| `results/e1_test_manifest.json` | `8e89524d64dbc6b9bdf0eeea423e187f7c2d75314eeccbe3ad680e0eb9e753e4` |
+| `data/splits/SPLITS_INDEX.json` | `b52de0db5881596c476006b0810b5daebdcaeddb7e44afdb490d4976bde04b5a` |
+| `results/phase3_models/isotonic_rung1.json` (Rung 1) | `cfd846eb78cff877166a1f98466d5ad4d9f1768ead07326a02c6ec16386911b1` |
 
-| Metric          |       Result |
-| --------------- | -----------: |
-| Normalized MAE  | **0.425930** |
-| Normalized RMSE | **0.633639** |
-| Physical MAE    |  **3808.42** |
-| Median error    |    **48.22** |
-| P90 error       |   **522.58** |
-| P95 error       |  **1204.54** |
+The first two are recorded in `docs/preregistration.sha256` and `docs/preregistration_amendment_s8.sha256`; the isotonic hash is quoted inside the amendment. `.gitattributes` marks the locked files `-text`, so the committed bytes equal the working-copy bytes on every platform.
 
 ---
 
-## 7. GRU vs Statistical Baseline
+## Features and Capabilities
 
-A median-of-previous-32 timing predictor was used as the statistical baseline.
-
-| Model       |          MAE |         RMSE |
-| ----------- | -----------: | -----------: |
-| Statistical |     0.459292 |     0.717426 |
-| GRU         | **0.425930** | **0.633639** |
-
-Improvement:
-
-```text
-MAE  ≈ 7.26%
-RMSE ≈ 11.68%
-```
-
-Emitter-level evaluation:
-
-```text
-GRU better:         29 / 44 emitters
-Statistical better: 15 / 44 emitters
-```
+| Capability | Status |
+|---|---|
+| Intercept-only replay harness with K = 1 and K = 2 channels, retune accounting | Implemented, tested |
+| Counterfactual leakage audit (labels and unexecuted pulses replaced) | Implemented; passes for the causal baselines S0-S5 and S8 (K = 1 and K = 2). S6 and S7 use ground truth by design |
+| Baselines S0-S5, S7; beam oracle S6; cautionary arm S3 | Implemented, run on the test sample (E1) |
+| Forecaster ladder (Rung 0, Rung 1 isotonic, Rung 2 trees) | Implemented; Rung 1 frozen as primary |
+| Locked scheduler S8 v2 | Implemented; evaluated (K2 met) |
+| Balanced epsilon-probe logging, exact propensities, nested sub-window labels | Implemented, tested (E4) |
+| Hash-locked pre-registration, amendment and per-experiment protocols | Implemented, verified |
+| Hash-verified splits (21 train / 10 validation; leave-one-out folds) | Implemented |
+| Experiments P0 Gates 1-3, E1-E5, D1 | Complete; results committed |
+| K = 2 in an evaluation | Supported and unit-tested; not used in E1-E5 |
+| Cells other than 500 MHz / D1 for the headline run | Only inside E3 folds; not part of E1 |
+| GRU forecaster | Not implemented (Rung 2 is a tree model) |
+| Figures, `paper_numbers.md`, single `reproduce_all.py` runner | Planned / pending (none exist in the repo) |
 
 ---
 
-## 8. Bayesian State Tracking
+## Results and Verification
 
-A Beta-Bernoulli model estimates emitter activity:
+**Test suite.** `python -m pytest -q` gives **182 passed**. Tests that need local TSRD files are skipped when `data/tsrd_raw/` is absent.
 
-```text
-P(active) = α / (α + β)
-```
+**Reproducibility checks.** E3 and E4 each re-run S8 at the primary cell and reproduce the E1 per-scene J exactly: `max |dJ| = 0.0` over 29 scenes (`results/e3_summary.json`, `results/e4_summary.json`). The D1 decomposition identity also holds with error 0.0.
 
-Example:
+### P0 Pre-Flight Gates
 
-```text
-Initial       → 0.50
-After HIT     → 0.6667
-After HIT     → 0.7500
-After MISS    → 0.6000
-```
+| Gate | Result | Status |
+|---|---|---|
+| 1. Replay fidelity of the native scan schedule on a stare capture (target >= 99%) | 0 of 17,618 scan pulses matched; 26,789 replayed. Scan and stare files are independent realizations of the same scene (`results/gate1_fidelity.json`) | FAIL, fallback applied: stare-only world, S0 = native schedule replayed on it |
+| 2. Headroom of the full-future oracle over S0, 31 development scenes | rho = 0: dJ +0.061 [+0.047, +0.077], 30 of 31 scenes primary. rho = 0.02: dJ +0.084 [+0.065, +0.105], 28 of 31 primary (`results/p0_multiscene.json`) | PASS (headroom present) |
+| 3. Camping check, S3 (EWMA-greedy band-rate) versus S0 | rho = 0: yield +42,370 pulses [+16,530, +72,978], POI -0.733 [-0.805, -0.653], top-3 band dwell share +0.805 | PASS (S3 is the cautionary arm) |
 
-This probabilistic state is passed to the scheduling layer.
+### E1: held-out test sample
 
----
+29 non-empty scenes of the 30-scene manifest (`config_162` is an empty capture and is excluded). Primary cell, K = 1. Mean over scenes with 95% CIs.
 
-## 9. Priority / Risk Score
+| Policy | POI | Yield (pulses) | Mean TTFI (s) | J | Dwell eff. | Regret vs S6 |
+|---|---|---|---|---|---|---|
+| S0 | 0.910 [0.875, 0.942] | 7,979 | 3.02 [2.43, 3.65] | 0.899 [0.878, 0.919] | 0.65 | 0.094 [0.074, 0.116] |
+| S1 | 0.900 [0.869, 0.931] | 5,450 | 3.23 [2.60, 3.87] | 0.892 [0.871, 0.913] | 0.66 | 0.102 [0.080, 0.124] |
+| S2 | 0.872 [0.831, 0.909] | 4,806 | 4.42 [3.52, 5.43] | 0.853 [0.819, 0.883] | 0.65 | 0.141 [0.112, 0.175] |
+| S3 | 0.228 [0.159, 0.300] | 59,605 | 16.53 [14.96, 18.01] | 0.449 [0.400, 0.501] | 0.15 | 0.545 [0.492, 0.595] |
+| S4 | 0.868 [0.821, 0.910] | 23,638 | 3.35 [2.58, 4.24] | 0.888 [0.859, 0.914] | 0.60 | 0.106 [0.078, 0.136] |
+| S4b | 0.436 [0.359, 0.521] | 32,173 | 12.25 [10.39, 13.96] | 0.592 [0.535, 0.654] | 0.20 | 0.402 [0.342, 0.457] |
+| S5a_u | 0.912 [0.871, 0.948] | 6,172 | 3.03 [2.39, 3.78] | 0.899 [0.874, 0.920] | 0.68 | 0.095 [0.073, 0.121] |
+| S5a_c | 0.900 [0.861, 0.936] | 6,281 | 3.10 [2.45, 3.85] | 0.897 [0.872, 0.918] | 0.68 | 0.097 [0.075, 0.123] |
+| S5b_u | 0.905 [0.865, 0.942] | 6,184 | 3.08 [2.42, 3.83] | 0.897 [0.872, 0.919] | 0.68 | 0.096 [0.074, 0.122] |
+| S5b_c | 0.900 [0.860, 0.935] | 6,272 | 3.10 [2.45, 3.84] | 0.897 [0.872, 0.918] | 0.67 | 0.097 [0.075, 0.123] |
+| S5c_u | 0.912 [0.871, 0.948] | 6,182 | 3.02 [2.38, 3.77] | 0.899 [0.874, 0.921] | 0.68 | 0.094 [0.072, 0.120] |
+| S5c_c | 0.902 [0.862, 0.937] | 6,235 | 3.09 [2.44, 3.84] | 0.897 [0.872, 0.919] | 0.68 | 0.097 [0.074, 0.123] |
+| S6 (oracle) | 0.997 [0.991, 1.000] | 1,269 | 0.19 [0.06, 0.35] | 0.994 [0.988, 0.998] | 19.33 | 0 |
+| S7 (association oracle) | 0.913 [0.873, 0.949] | 7,787 | 2.99 [2.18, 3.91] | 0.900 [0.870, 0.927] | 0.68 | 0.094 [0.066, 0.125] |
+| **S8 v2, Rung 1** | 0.894 [0.839, 0.941] | 11,739 | 4.08 [3.10, 5.23] | **0.864 [0.826, 0.897]** | 0.88 | 0.130 [0.097, 0.169] |
+| S8 v2, Rung 2 (challenger) | 0.864 [0.810, 0.913] | 19,878 | 5.07 [4.12, 6.16] | 0.831 [0.795, 0.863] | 0.70 | 0.163 [0.131, 0.200] |
 
-The prototype combines timing urgency, activity, confidence and uncertainty:
+- **K1 (no headroom): not met.** J(S6) - J(S0) = +0.094 [+0.074, +0.116].
+- **K2 (no gain over S0): MET.** J(S8) - J(S0) = -0.036 [-0.071, -0.005], raw p = 0.015, Holm-adjusted p = 0.128 over the 12 S8-versus-baseline comparisons.
+- S8 is significantly better than only S3 and S4b (Holm-adjusted p = 0.0012); against S2 the difference is +0.011 [-0.015, +0.038].
+- S8's binned ECE is 0.069 against a Monte Carlo null floor of 0.011. Window coverage is not defined for S8, which issues no predicted window. The S5 variants reach 0.71-0.72 against the 0.80 target.
+- Rung 2 is worse than Rung 1 by 0.033 [-0.051, -0.015] on J.
 
-```text
-TimingUrgency =
-exp(-max(ΔToA, 0) / timing_scale)
+Stratified results by PRI regime, density tercile and low-duty tail are in `results/e1_strata.csv` and `results/e1_summary.json` (the jitter stratum has one emitter).
 
-Priority =
-0.40 × TimingUrgency
-+ 0.35 × P(active)
-+ 0.20 × Confidence
-- 0.05 × Uncertainty
-```
+### E2: mechanism isolate and shuffle control
 
-Example:
+Primary sample: 21 scenes outside the calibration fold. Gain = S8 minus S0 within each arm's world.
 
-| Emitter |   Priority |
-| ------- | ---------: |
-| A       | **0.8215** |
-| B       |     0.5053 |
-| C       |     0.2352 |
+| Arm | dJ [95% CI] | dPOI [95% CI] |
+|---|---|---|
+| True history | -0.012 [-0.036, +0.015] | +0.005 [-0.019, +0.036] |
+| Shuffled in-band gaps | -0.027 [-0.040, -0.016] | -0.005 [-0.021, +0.013] |
+| Rate-matched Poisson surrogate | -0.011 [-0.021, -0.0004] | -0.007 [-0.016, +0.001] |
 
----
+The pooled Rung 1 predictability index is 1.03 (train) and 1.02 (validation). E2-K1 is not evaluable for J (no positive gain to retain). The rank correlation of gain with the per-scene index is not distinguishable from zero (rho = +0.37 locked estimator, -0.035 pure-probe sensitivity; all CIs span zero). Details: `results/e2_summary.json`.
 
-## 10. Rendezvous Prediction
+### E3: coupling, retune sweep and generalization
 
-The predicted timing is converted into a future scan opportunity:
+| Arm (rho = 0.02) | J | J minus S8 full | J minus S0 |
+|---|---|---|---|
+| S8 full | 0.864 | - | -0.036 [-0.071, -0.005] |
+| Fixed tau | 0.875 | +0.012 [-0.017, +0.046] | -0.024 [-0.041, -0.006] |
+| Uncertainty-sized tau, rho ignored | 0.860 | -0.003 [-0.030, +0.024] | -0.039 [-0.076, -0.009] |
+| S8 without rho | 0.851 | -0.013 [-0.030, +0.004] | -0.048 [-0.087, -0.016] |
+| S5b_u (point forecast + fixed margin) | 0.897 | +0.034 [+0.006, +0.066] | -0.002 [-0.028, +0.017] |
+| S0 | 0.899 | +0.036 [+0.005, +0.071] | - |
 
-```text
-Rendezvous Time =
-Current ToA + Predicted ΔToA
-```
+- **Break-even retune time rho\*.** Versus S0 there is no crossing in the swept range {0, 0.005, 0.02, 0.05, 0.1} s: S8 is below S0 at every value (-0.019 [-0.053, +0.014] at 0.1 s). **Versus S5c, rho\* is about 0.072 s** (0.0721 uncoupled, 0.0726 coupled, both statistically supported): S8 passes S5c only where S5c, which ignores retune cost, collapses (S8 minus S5c_c = +0.075 [+0.039, +0.113] at 0.1 s).
+- **Leave-one-out folds** (calibrator refit on the other cells), S8 minus S0 in J: 250 MHz +0.000 [-0.025, +0.025]; 500 MHz -0.003 [-0.020, +0.015]; 1000 MHz -0.046 [-0.080, -0.018]; dwell sets D1 -0.022 [-0.053, +0.005], D2 -0.041 [-0.064, -0.021], D3 -0.031 [-0.053, -0.009].
+- **Robustness grid** (miss probability {0, 0.1, 0.3} x ToA noise {0, 1, 10 ms}): S8 minus S0 stays between -0.051 and -0.034.
+- **K4: met** via the ECE clause (0.069 versus floor 0.011; the coverage clause is not evaluable for S8). **K5: met**: the lower CI bound is not above 0 in all six folds, and the variance non-inferiority check fails (SD ratio 1.216 against the 1.20 margin). **K3** (extra check): S8 minus S5a_c = -0.033 [-0.065, -0.005], met.
 
-An uncertainty-dependent scan window is generated around the predicted rendezvous.
+### E4: calibration and exploration budget
 
-Example:
+| eps | ECE, all windows (null floor) | Brier | dJ vs eps = 0 | ESS median | Max importance ratio |
+|---|---|---|---|---|---|
+| 0% | 0.0694 (0.0114) | 0.1332 | - | - | - |
+| 2% | 0.0673 (0.0114) | 0.1349 | -0.004 [-0.020, +0.010] | 6.2 | 50 (= 1/eps) |
+| 5% | 0.0611 (0.0111) | 0.1342 | +0.019 [-0.006, +0.046] | 15.5 | 20 (= 1/eps) |
+| 100% (reference) | 0.0496 (0.0085) | 0.1196 | - | 319 | 1 |
 
-```text
-Current ToA = 1000
-Predicted ΔToA = 20
-Uncertainty = 2
+Labeling and calibration sources, scored on held-out scenes' probe windows (n = 602, 5-fold scene cross-fitting): frozen Rung 1 ECE 0.032 (floor 0.033), Brier 0.099; native-schedule source A ECE 0.120, Brier 0.112; probe audit set C ECE 0.057, Brier 0.099; censoring-aware nested sub-window labels B cannot calibrate alone (silence is censored, never 0, so only positives remain: ECE 0.872); the naive contrast with silence coded 0 gives ECE 0.063.
 
-Rendezvous = 1020
-Window = 1015 – 1025
-```
+- **Theorem 1** (as formalized in `docs/e4_protocol.md`): the finite-sample bound holds in all subsets for Rung 1, but also for uncalibrated Rung 0 and for on-policy windows, so the check does not discriminate. The log-log slope of ECE against sample size is about -0.50 and -0.34 for Rung 1 on the 2% and 5% probe sets, and near zero for Rung 0.
+- **Theorem 2:** the max-ratio clause, the ESS clause and the linear-cost clause hold; the clause that the bootstrap SD tracks 1/sqrt(ESS) fails (Spearman 0.42 against the 0.5 threshold), so Theorem 2 as formalized **fails**. The raw IPW index is unstable at 2-5% probing, while the pooled probe-only estimate stays near 1.0-1.1.
 
----
+### E5: synthetic periodic emitters
 
-## 11. Thompson Sampling
+Generator and rules: `docs/e5_d1_protocol.md`, `src/radar_replay/e5.py` (12 worlds per cell, 60 s horizon, 12 of 36 bands active).
 
-Each emitter maintains a Beta distribution:
+| Cell (rho = 0.02) | Rung 1 Pi-hat | S0 J | S8 locked J | S8 clairvoyant J | S6 J |
+|---|---|---|---|---|---|
+| duty 0.5, jitter 0 | 1.32 | 0.594 | 0.609 | 0.974 | 0.999 |
+| duty 0.5, jitter 0.1 | 1.36 | 0.614 | 0.596 | 0.977 | 0.999 |
+| duty 1.0, jitter 0 | 1.29 | 0.714 | 0.680 | 0.987 | 0.999 |
+| duty 1.0, jitter 0.1 | 1.27 | 0.699 | 0.717 | 0.988 | 0.999 |
 
-```text
-θᵢ ~ Beta(αᵢ, βᵢ)
-```
+- **Theorem 3, part A (locked Rung 1): not testable.** No cell reaches Pi-hat >= 2 (maximum 1.36). Locked S8 never beats both S0 and the best S5 variant in any periodic cell.
+- **Part B (diagnostic, not S8):** S8's unchanged scheduler fed by a clairvoyant window forecaster (Pi 7.5-13.8 by construction) beats S0 in all 8 matched-rho cells (+0.24 to +0.38). This shows the scheduling logic and harness can exploit a high-Pi forecast; it also wins on the Poisson control, so it does not isolate timing structure.
+- The locked forecaster also fails to detect timing structure on these periodic worlds, so the TSRD null cannot be attributed to TSRD alone.
 
-The scheduler combines priority and Thompson sampling:
+### D1: association gap
 
-```text
-FinalScore =
-0.70 × Priority
-+ 0.30 × ThompsonSample
-```
+Decomposition of the regret J(S6) - J(S8) = 0.130 [0.097, 0.169] on the 29 test scenes. S7 uses ground-truth emitter IDs and is an analytical diagnostic only (not deployable, not a proven upper bound). S4 and S7 run the same UCB and differ only in the reward.
 
-After each scan:
+| Term | Mean [95% CI] | Share of total regret |
+|---|---|---|
+| Future knowledge, J(S6) - J(S7) | 0.094 [0.066, 0.125] | 72% [58%, 87%] |
+| Association, J(S7) - J(S4) | 0.012 [-0.012, 0.037] | 9% [-9%, 30%] |
+| Algorithm, J(S4) - J(S8) | 0.024 [0.002, 0.045] | 19% [2%, 31%] |
+| Two-term form, J(S7) - J(S8) | 0.036 [0.016, 0.062] | 28% [13%, 42%] |
 
-```text
-HIT  → α + 1
-MISS → β + 1
-```
+Dwell efficiency and top-3 band dwell share: S0 0.65 / 0.147, S4 0.60 / 0.526, S6 19.33 / 0.650, S7 0.68 / 0.107, S8 0.88 / 0.281 (`results/d1_summary.json`, `results/d1_association_gap.csv`).
 
-An exploration term was also tested:
-
-```text
-Exploration =
-1 / sqrt(1 + scan_count)
-```
-
----
-
-## 12. Closed-Loop Simulation
-
-A synthetic environment was created to test the complete feedback loop:
-
-```text
-Prediction
-    ↓
-Priority
-    ↓
-Scheduler
-    ↓
-Scan
-    ↓
-HIT / MISS
-    ↓
-Bayesian Update
-    ↓
-Next Decision
-```
-
-### Result
-
-Over 100 simulated scans:
-
-| Metric            |    Result |
-| ----------------- | --------: |
-| Scans             |       100 |
-| Hits              |        91 |
-| Misses            |         9 |
-| Hit Rate          |   **91%** |
-| Cumulative Reward | **88.75** |
-
-> **Important:** The 91% hit rate is from a controlled synthetic simulation. It is **not TSRD accuracy or real-world radar detection accuracy**.
+No figure files exist in the repository, so none are linked here.
 
 ---
 
-## 13. Technology Stack
-
-### Machine Learning
-
-* Python
-* TensorFlow / Keras
-* GRU
-* Huber Loss
-* Adam Optimizer
-
-### Data Processing
-
-* NumPy
-* Pandas
-* h5py
-* HDF5
-* Scikit-learn
-
-### Probabilistic Scheduling
-
-* Beta-Bernoulli Bayesian inference
-* Thompson Sampling
-* Uncertainty-aware rendezvous
-* Adaptive exploration
-
-### Visualization
-
-Interactive UI / digital-twin layer for:
-
-* Emitter visualization
-* Frequency regions
-* Timing predictions
-* Scan scheduling
-* Scheduler decisions
-
----
-
-## 14. Final Architecture
-
-```text
-Interleaved PDWs
-      ↓
-Emitter Tracking
-      ↓
-Temporal Features
-      ↓
-Timing GRU
-      ↓
-Bayesian State
-      ↓
-Priority Score
-      ↓
-Rendezvous Window
-      ↓
-Thompson Sampling
-      ↓
-Adaptive Scan
-      ↓
-Hit / Miss
-      ↓
-State Update
-```
-
----
-
-## 15. Limitations
-
-* Current emitter-specific experiments use ground-truth labels for development tracking.
-* The GRU predicts timing but does not independently solve full blind PDW deinterleaving.
-* Extreme timing gaps produce large MAE/RMSE values.
-* The timing-only GRU's `0.4102` result is validation performance.
-* Scheduler weights are prototype parameters.
-* The 91% scheduler result is synthetic and not a TSRD benchmark.
-* Real deployment requires receiver bandwidth, dwell time, retuning latency, scan cost and detection constraints.
-
----
-
-## 16. Future Work
-
-### Real PDW Association
-
-Replace ground-truth emitter IDs with actual association using:
-
-```text
-PRI / ToA
-+ Frequency
-+ Pulse Width
-+ AoA
-+ Amplitude
-+ Track consistency
-```
-
-### Joint Association + Prediction
-
-Use predicted timing to assist emitter association.
-
-### Better Uncertainty Modeling
-
-Explore:
-
-* Monte Carlo Dropout
-* GRU Ensembles
-* Quantile Regression
-* Probabilistic GRUs
-
-### Frequency-Aware Scheduling
-
-Move from:
-
-```text
-Emitter Scheduling
-```
-
-to:
-
-```text
-Emitter + Frequency Region Scheduling
-```
-
-under receiver bandwidth constraints.
-
-### Hardware-in-the-Loop
-
-```text
-Prediction
-→ Receiver Configuration
-→ Scan
-→ Detection
-→ Bayesian Update
-```
-
----
-
-## 17. Project Status
-
-| Component                          | Status      |
-| ---------------------------------- | ----------- |
-| TSRD loading                       | Complete    |
-| PDW processing                     | Complete    |
-| Temporal features                  | Complete    |
-| GRU prediction                     | Complete    |
-| Statistical baseline               | Complete    |
-| Bayesian tracking                  | Complete    |
-| Priority scoring                   | Complete    |
-| Rendezvous prediction              | Complete    |
-| Thompson Sampling                  | Complete    |
-| Synthetic closed-loop simulation   | Complete    |
-| Interactive UI                     | Complete    |
-| Real PDW association               | Future Work |
-| Full TSRD deinterleaving benchmark | Future Work |
-| Hardware validation                | Future Work |
-
----
-
-## Running the Tests
-
-The replay harness and Gate 1 fidelity checks have pytest suites in `tests/`:
+## Installation and Quick Start
 
 ```bash
+git clone https://github.com/Saumiyav01/smart-radar-adaptive-scanning.git
+cd smart-radar-adaptive-scanning
 pip install -r requirements.txt
-pytest
+
+# unit and regression tests (pytest.ini sets pythonpath = src)
+python -m pytest -q
+
+# verify the pre-registration locks
+sha256sum -c docs/preregistration.sha256 docs/preregistration_amendment_s8.sha256
+PYTHONPATH=src python -c "from radar_replay import e1; print(sorted(e1.check_locks()))"
 ```
 
-`pytest.ini` already sets `pythonpath = src` and `testpaths = tests`.
+The captures are not in the repository. They come from a gated Hugging Face dataset (access must be granted to your account), pinned at revision `112dd8866f5dff5b015438c26227f7fe152e54d1`:
+
+```bash
+python scripts/select_and_download_scenes.py          # 31 development stare scenes into data/tsrd_raw/
+python scripts/select_and_download_test_scenes.py     # fixed 30-scene test sample; read docs/e1_protocol.md first
+```
+
+Each experiment has a protocol in `docs/` and a runner. For example, E1 runs once on the manifest sample and refuses to start if a lock does not verify:
+
+```bash
+PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.json --allow-test
+```
 
 ---
 
-## 18. Key Takeaway
+## Technical Challenges and Engineering Decisions
 
-The project demonstrates a complete closed-loop adaptive radar scanning architecture:
+| Challenge | Decision |
+|---|---|
+| **Gate 1: scan and stare files do not correspond** (0 of 17,618 pulses matched) | The files are independent captures of the same transmitter library, so exact scan replay is impossible. The experiments use a stare-only world with an explicit receiver model, and S0 is the native schedule replayed on it. A brute-force implementation of the same visibility rule matches the harness exactly. |
+| **Rung 2's gain is confounded with band persistence** | An ablation shows persistence-only trees reach Brier 0.052 and timing-only trees 0.053 against 0.047 for the full model. Rung 1 was locked as primary so that the headline claim stays attributable to arrival timing; Rung 2 is reported as a challenger. |
+| **S8 v1 camped on busy bands** (validation J 0.594, top-3 dwell share 0.846) | The staleness weight was made unbounded (eta = 5) and a novelty bonus (nu = 1.0) replaced the hard initial sweep, chosen on validation scenes with a selection rule written into the code first. This fix was disclosed in the amendment, and S8 v2 still did not beat S0 on the train scenes (-0.028 [-0.050, -0.006]). |
+| **Raw IPW index is unstable** (200-500 against a reference near 10 at 2-5% probing) | The pooled probe-only estimator was locked as primary; raw IPW is logged as a variance diagnostic. |
+| **SHA-256 locks must be byte-exact** (`core.autocrlf` rewrites line endings) | `.gitattributes` marks the locked files `-text`; hashes are computed on the committed blob and the working file, and both must match. |
+| **Empty test scene `config_162`** (0 pulses, 0 emitters) crashed the first E1 aggregation | The rule (named, excluded from scene-level statistics) was written into the protocol addendum before the rerun; the partial output was deleted unread. |
+| **Legacy notebook is not causal** | `radar_scheduling.ipynb` groups pulses by true emitter label and draws hits from hand-set probabilities (`results/p0_metadata_audit.md`, section 4b). It is kept for history and is not used by any result here. |
 
-```text
-PREDICT
-   ↓
-ESTIMATE
-   ↓
-PRIORITIZE
-   ↓
-SCHEDULE
-   ↓
-SCAN
-   ↓
-LEARN
-   ↺
-```
+---
 
-The main experimental finding is that the GRU captures useful temporal structure beyond a simple statistical timing baseline, while Bayesian state estimation and Thompson Sampling convert those predictions into an adaptive scan policy.
+## Limitations and Disclosures
 
-The next major step is replacing ground-truth emitter grouping with a real PDW association/deinterleaving system and evaluating the complete pipeline under realistic receiver constraints.
+- **Small scenes only.** Development and test scenes are capped at 30 MiB per file (68 of the test files qualified). Results may not carry over to larger scenes.
+- **Paper-defined design axes.** TSRD ships one receiver configuration (500 MHz bands, a fixed dwell list, no retune field). The 250 and 1000 MHz channelizations, the dwell sets D2 and D3, and the retune cost rho are modelling choices defined in the pre-registration.
+- **Formalizations are mine.** The text of Theorems 1-3, the E2 conditions, the definition of the low-duty tail, and several metric definitions were written into the protocols by the implementer and should be checked against the paper.
+- **Rung 1 predictability limitation.** The locked forecaster has a predictability index of about 1 on TSRD and about 1.3 on the synthetic periodic worlds of E5, so it does not detect timing structure even where it exists. The clairvoyant arm in E5 is a diagnostic, not S8.
+- **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). S8 is sensitive to the data its isotonic map was fit on.
+- **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes, and E1, E3, E4 and E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.
+- **S7 is not a bound.** It is an association-oracle diagnostic, not a proven upper bound.
+- **Raw data excluded.** No `.h5` capture, cache or model binary is tracked; the Rung 2 tree and logged windows live under the ignored `data/` directory.
+- **Window coverage** is defined only for forecasters that issue a predicted window (S5); it is not defined for S8.
 
-```
-```
+---
+
+## Roadmap
+
+| Phase | Content | Status |
+|---|---|---|
+| 1 | Replay harness, P0 metadata audit, Gates 1-3 | Complete |
+| 2 | Hash-verified splits, baselines S1-S5 and S7, pre-registration and hash lock | Complete |
+| 3 | Intercept logger and epsilon-probes, forecaster ladder, S8, validation fix, amendment 001 | Complete |
+| 4 | E1 (held-out headline), E2, E3, E4, E5, D1 | Complete |
+| 5 | Figures, `paper_numbers.md`, single `reproduce_all.py` runner | Pending (none of these files exist yet) |
+
+---
+
+## References and Acknowledgements
+
+- **Dataset:** Turing Synthetic Radar Dataset (TSRD), Hugging Face dataset `alan-turing-institute/turing-synthetic-radar-dataset`, version v1.4.1, pinned at revision `112dd8866f5dff5b015438c26227f7fe152e54d1`. License per its Hugging Face metadata: apache-2.0.
+- **Libraries:** NumPy 2.2.6, h5py 3.16.0, SciPy 1.16.1, scikit-learn 1.7.1, huggingface_hub 1.33.0, pytest 9.2.0 (`requirements.txt`).
+- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).
