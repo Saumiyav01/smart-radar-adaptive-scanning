@@ -1,0 +1,631 @@
+{
+ "n_scenes": 29,
+ "empty_scenes": [
+  "config_162.h5"
+ ],
+ "locks": {
+  "docs/preregistration.md": "44e8c81e51070b3a237046c039f7731f6aff8556846df3af771195b3115410b2",
+  "docs/preregistration_amendment_s8.md": "5c682510ae7eddddf12ff0cd0e30c8a2985f3f3c1993b32acaa8388d7fb3b716",
+  "results/phase3_models/isotonic_rung1.json": "cfd846eb78cff877166a1f98466d5ad4d9f1768ead07326a02c6ec16386911b1",
+  "data/phase3_tree.joblib": "04ac2a47d56842c3348432e934307acf3cfabfca047e1fd6c647c22346c3733b"
+ },
+ "manifest": {
+  "manifest_sha256": "8e89524d64dbc6b9bdf0eeea423e187f7c2d75314eeccbe3ad680e0eb9e753e4"
+ },
+ "by_eps": {
+  "0.0": {
+   "n_windows": 8868,
+   "n_probe_windows": 0,
+   "mean_J": 0.8638673562880593,
+   "mean_POI": 0.8937231430765915,
+   "mean_TTFI_s": 4.083979311358219,
+   "calibration_all_windows": {
+    "n": 8868,
+    "ece": 0.06937638453592217,
+    "ece_null_floor": 0.011351410908951753,
+    "brier": 0.13322725800269997,
+    "base_rate": 0.4543301759133965
+   },
+   "calibration_probe_windows": null,
+   "calibration_nonprobe_windows": {
+    "n": 8868,
+    "ece": 0.06937638453592217,
+    "ece_null_floor": 0.011351410908951753,
+    "brier": 0.13322725800269997,
+    "base_rate": 0.4543301759133965
+   },
+   "scheduling_cost_vs_eps0": null,
+   "S5_window_coverage": {
+    "S5a_u": {
+     "coverage": 0.711103126122889,
+     "n": 2783,
+     "deviation_from_0.80": -0.0888968738771111
+    },
+    "S5a_c": {
+     "coverage": 0.7194323144104804,
+     "n": 2748,
+     "deviation_from_0.80": -0.08056768558951966
+    },
+    "S5b_u": {
+     "coverage": 0.7103374012921752,
+     "n": 2786,
+     "deviation_from_0.80": -0.08966259870782489
+    },
+    "S5b_c": {
+     "coverage": 0.7224445252819207,
+     "n": 2749,
+     "deviation_from_0.80": -0.07755547471807933
+    },
+    "S5c_u": {
+     "coverage": 0.7049946101329501,
+     "n": 2783,
+     "deviation_from_0.80": -0.09500538986704998
+    },
+    "S5c_c": {
+     "coverage": 0.7132459970887919,
+     "n": 2748,
+     "deviation_from_0.80": -0.08675400291120816
+    }
+   },
+   "S8_window_coverage": "not defined: S8 issues no predicted window"
+  },
+  "0.02": {
+   "n_windows": 8721,
+   "n_probe_windows": 157,
+   "mean_J": 0.8597601955914808,
+   "mean_POI": 0.8725989607455126,
+   "mean_TTFI_s": 4.207194132255582,
+   "calibration_all_windows": {
+    "n": 8721,
+    "ece": 0.06730931158464915,
+    "ece_null_floor": 0.011380470052075016,
+    "brier": 0.13488211123190538,
+    "base_rate": 0.4461644306845545
+   },
+   "calibration_probe_windows": {
+    "n": 157,
+    "ece": 0.03163387857331954,
+    "ece_null_floor": 0.06017450916533326,
+    "brier": 0.09607930742143707,
+    "base_rate": 0.10828025477707007
+   },
+   "calibration_nonprobe_windows": {
+    "n": 8564,
+    "ece": 0.06871560988102479,
+    "ece_null_floor": 0.01107829088614555,
+    "brier": 0.13559346576229342,
+    "base_rate": 0.4523587108827651
+   },
+   "rung0_probe_windows": {
+    "n": 157,
+    "ece": 0.08459583168017001,
+    "ece_null_floor": 0.03364483023809855,
+    "brier": 0.10903297366350943,
+    "base_rate": 0.10828025477707007
+   },
+   "scheduling_cost_vs_eps0": {
+    "dJ": {
+     "mean": -0.004107160696578782,
+     "ci95": [
+      -0.020037696232272362,
+      0.009833013337301836
+     ],
+     "n": 29
+    },
+    "dPOI": {
+     "mean": -0.021124182331078895,
+     "ci95": [
+      -0.06032921420852455,
+      0.01133599956875817
+     ],
+     "n": 29
+    },
+    "dTTFI_s": {
+     "mean": 0.12321482089736308,
+     "ci95": [
+      -0.2949904001190563,
+      0.6011308869681707
+     ],
+     "n": 29
+    }
+   },
+   "S5_window_coverage": {
+    "S5a_u": {
+     "coverage": 0.716275659824047,
+     "n": 2728,
+     "deviation_from_0.80": -0.0837243401759531
+    },
+    "S5a_c": {
+     "coverage": 0.7338262476894639,
+     "n": 2705,
+     "deviation_from_0.80": -0.06617375231053613
+    },
+    "S5b_u": {
+     "coverage": 0.7093023255813954,
+     "n": 2752,
+     "deviation_from_0.80": -0.09069767441860466
+    },
+    "S5b_c": {
+     "coverage": 0.7278457545420838,
+     "n": 2697,
+     "deviation_from_0.80": -0.07215424545791627
+    },
+    "S5c_u": {
+     "coverage": 0.7026344280043305,
+     "n": 2771,
+     "deviation_from_0.80": -0.09736557199566953
+    },
+    "S5c_c": {
+     "coverage": 0.7157153446997776,
+     "n": 2698,
+     "deviation_from_0.80": -0.08428465530022244
+    }
+   },
+   "S8_window_coverage": "not defined: S8 issues no predicted window",
+   "ipw": {
+    "eps": 0.02,
+    "W_max_allowed": 50.0,
+    "max_ratio_observed": 50.0,
+    "max_ratio_bound_1_over_eps": 50.0,
+    "ess_median": 6.155692963798893,
+    "ess_min": 2.147105519015887,
+    "ess_max": 9.171942295405776,
+    "ess_over_n_median": 0.019310148794165576,
+    "raw_ipw_pi": {
+     "median": 63.30810479546524,
+     "mean": 117.10119756617425,
+     "max": 588.5151033386315,
+     "n": 29
+    },
+    "pooled_probe_only_pi": 1.0061270557884556
+   }
+  },
+  "0.05": {
+   "n_windows": 8651,
+   "n_probe_windows": 445,
+   "mean_J": 0.882461618436585,
+   "mean_POI": 0.897992325363015,
+   "mean_TTFI_s": 3.5261514469024515,
+   "calibration_all_windows": {
+    "n": 8651,
+    "ece": 0.0611298643006115,
+    "ece_null_floor": 0.011110747517143844,
+    "brier": 0.1341792186069827,
+    "base_rate": 0.4335914923130274
+   },
+   "calibration_probe_windows": {
+    "n": 445,
+    "ece": 0.03494152358232231,
+    "ece_null_floor": 0.03839224128381546,
+    "brier": 0.09989192381536899,
+    "base_rate": 0.1348314606741573
+   },
+   "calibration_nonprobe_windows": {
+    "n": 8206,
+    "ece": 0.06471106449169822,
+    "ece_null_floor": 0.011827498471192043,
+    "brier": 0.1360385710542491,
+    "base_rate": 0.4497928345113332
+   },
+   "rung0_probe_windows": {
+    "n": 445,
+    "ece": 0.0890911701243252,
+    "ece_null_floor": 0.026250567140746223,
+    "brier": 0.1149199482028334,
+    "base_rate": 0.1348314606741573
+   },
+   "scheduling_cost_vs_eps0": {
+    "dJ": {
+     "mean": 0.018594262148525574,
+     "ci95": [
+      -0.005876048572434618,
+      0.0459720781943667
+     ],
+     "n": 29
+    },
+    "dPOI": {
+     "mean": 0.004269182286423658,
+     "ci95": [
+      -0.035607557751954316,
+      0.044040311540311544
+     ],
+     "n": 29
+    },
+    "dTTFI_s": {
+     "mean": -0.5578278644557666,
+     "ci95": [
+      -1.3791623458310007,
+      0.17628145717303903
+     ],
+     "n": 29
+    }
+   },
+   "S5_window_coverage": {
+    "S5a_u": {
+     "coverage": 0.7134894091415831,
+     "n": 2691,
+     "deviation_from_0.80": -0.08651059085841695
+    },
+    "S5a_c": {
+     "coverage": 0.7109375,
+     "n": 2688,
+     "deviation_from_0.80": -0.08906250000000004
+    },
+    "S5b_u": {
+     "coverage": 0.6899707174231332,
+     "n": 2732,
+     "deviation_from_0.80": -0.11002928257686684
+    },
+    "S5b_c": {
+     "coverage": 0.7196796338672768,
+     "n": 2622,
+     "deviation_from_0.80": -0.0803203661327232
+    },
+    "S5c_u": {
+     "coverage": 0.7113943028485757,
+     "n": 2668,
+     "deviation_from_0.80": -0.0886056971514243
+    },
+    "S5c_c": {
+     "coverage": 0.7077267637178052,
+     "n": 2679,
+     "deviation_from_0.80": -0.09227323628219486
+    }
+   },
+   "S8_window_coverage": "not defined: S8 issues no predicted window",
+   "ipw": {
+    "eps": 0.05,
+    "W_max_allowed": 50.0,
+    "max_ratio_observed": 19.999999999999996,
+    "max_ratio_bound_1_over_eps": 20.0,
+    "ess_median": 15.534800723002183,
+    "ess_min": 10.372888170188839,
+    "ess_max": 23.385684014133904,
+    "ess_over_n_median": 0.053245752140651234,
+    "raw_ipw_pi": {
+     "median": 1.1218235622860764,
+     "mean": 45.01807398777143,
+     "max": 344.67063611697046,
+     "n": 29
+    },
+    "pooled_probe_only_pi": 1.0638477801268504
+   }
+  },
+  "1.0": {
+   "n_windows": 9262,
+   "n_probe_windows": 9102,
+   "mean_J": 0.8323167730274743,
+   "mean_POI": 0.8438341830583211,
+   "mean_TTFI_s": 5.030496809175774,
+   "calibration_all_windows": {
+    "n": 9262,
+    "ece": 0.04963520453088131,
+    "ece_null_floor": 0.008509718873217338,
+    "brier": 0.1195577255597431,
+    "base_rate": 0.18117037356942345
+   },
+   "calibration_probe_windows": {
+    "n": 9102,
+    "ece": 0.050315752272892485,
+    "ece_null_floor": 0.008636605683450019,
+    "brier": 0.1184159446211895,
+    "base_rate": 0.17545594374862666
+   },
+   "calibration_nonprobe_windows": {
+    "n": 160,
+    "ece": 0.05862767661087404,
+    "ece_null_floor": 0.08735341478968876,
+    "brier": 0.18451078870171234,
+    "base_rate": 0.50625
+   },
+   "ipw": {
+    "eps": 1.0,
+    "W_max_allowed": 50.0,
+    "max_ratio_observed": 1.0,
+    "max_ratio_bound_1_over_eps": 1.0,
+    "ess_median": 319.0,
+    "ess_min": 308.0,
+    "ess_max": 332.0,
+    "ess_over_n_median": 1.0,
+    "raw_ipw_pi": {
+     "median": 1.1036432843936932,
+     "mean": 1.1219548068135377,
+     "max": 1.3534035791938457,
+     "n": 29
+    },
+    "pooled_probe_only_pi": 1.0849638794813778
+   }
+  }
+ },
+ "labeling_sources": {
+  "eval_set": "held-out scenes' probe windows (eps 2 % and 5 %), 5-fold scene cross-fitting",
+  "base_rate": 0.12790697674418605,
+  "n_eval": 602,
+  "sources": {
+   "R0_uncalibrated": {
+    "n": 602,
+    "ece": 0.08618658190157143,
+    "ece_null_floor": 0.022032320072646425,
+    "brier": 0.11338464088942167,
+    "base_rate": 0.12790697674418605,
+    "mean_train_labels_per_fold": null,
+    "mean_prediction": 0.06784307030771612
+   },
+   "R1_frozen_artifact": {
+    "n": 602,
+    "ece": 0.03238340078899031,
+    "ece_null_floor": 0.032592853789565016,
+    "brier": 0.09889760359303125,
+    "base_rate": 0.12790697674418605,
+    "mean_train_labels_per_fold": null,
+    "mean_prediction": 0.13050643298600434
+   },
+   "A_native_S0": {
+    "n": 602,
+    "ece": 0.11953317084432756,
+    "ece_null_floor": 0.03130779372241579,
+    "brier": 0.11187655176119907,
+    "base_rate": 0.12790697674418605,
+    "mean_train_labels_per_fold": 8723.2,
+    "mean_prediction": 0.12797199480324595
+   },
+   "B_aux_censoring_aware": {
+    "n": 602,
+    "ece": 0.872093023255814,
+    "ece_null_floor": 0.0,
+    "brier": 0.872093023255814,
+    "base_rate": 0.12790697674418605,
+    "mean_train_labels_per_fold": 7320.0,
+    "mean_prediction": 1.0
+   },
+   "B_aux_naive_censored_as_0": {
+    "n": 602,
+    "ece": 0.06327496099374534,
+    "ece_null_floor": 0.024410001234814363,
+    "brier": 0.10298202423341893,
+    "base_rate": 0.12790697674418605,
+    "mean_train_labels_per_fold": 38326.4,
+    "mean_prediction": 0.08216397586808677
+   },
+   "C_probe_audit": {
+    "n": 602,
+    "ece": 0.05725483519875821,
+    "ece_null_floor": 0.03417699796845346,
+    "brier": 0.09939060485229333,
+    "base_rate": 0.12790697674418605,
+    "mean_train_labels_per_fold": 481.6,
+    "mean_prediction": 0.12860410647018458
+   }
+  },
+  "aux_label_counts": {
+   "positive": 1764,
+   "censored": 2528,
+   "lower_bound": 43616,
+   "lower_bound_resolved": 7386
+  }
+ },
+ "theorem1": {
+  "statement_tested": "ECE_B <= sqrt(B ln(2B/delta) / (2m)) with prob >= 1 - delta (B = 10, delta = 0.05) for calibrated forecasts on m windows",
+  "checks": {
+   "eps=0.02": {
+    "rung1_probe_windows": {
+     "n_windows": 157,
+     "by_m": [
+      {
+       "m": 25,
+       "bound": 1.0946656610223948,
+       "mean_ece": 0.07464534045000018,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 50,
+       "bound": 0.7740455120409899,
+       "mean_ece": 0.05342303910350218,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 100,
+       "bound": 0.5473328305111974,
+       "mean_ece": 0.037341077209028926,
+       "share_within_bound": 1.0
+      }
+     ],
+     "loglog_slope": -0.49964432986520474,
+     "holds": true
+    },
+    "rung0_probe_windows": {
+     "n_windows": 157,
+     "by_m": [
+      {
+       "m": 25,
+       "bound": 1.0946656610223948,
+       "mean_ece": 0.08651935434533382,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 50,
+       "bound": 0.7740455120409899,
+       "mean_ece": 0.08461314221603802,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 100,
+       "bound": 0.5473328305111974,
+       "mean_ece": 0.0845333932749084,
+       "share_within_bound": 1.0
+      }
+     ],
+     "loglog_slope": -0.01675076826046505,
+     "holds": true
+    }
+   },
+   "eps=0.05": {
+    "rung1_probe_windows": {
+     "n_windows": 445,
+     "by_m": [
+      {
+       "m": 25,
+       "bound": 1.0946656610223948,
+       "mean_ece": 0.08874234921665561,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 50,
+       "bound": 0.7740455120409899,
+       "mean_ece": 0.06802709786205274,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 100,
+       "bound": 0.5473328305111974,
+       "mean_ece": 0.05200114853395946,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 200,
+       "bound": 0.38702275602049496,
+       "mean_ece": 0.04160708301828525,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 400,
+       "bound": 0.2736664152555987,
+       "mean_ece": 0.035488097450949926,
+       "share_within_bound": 1.0
+      }
+     ],
+     "loglog_slope": -0.33538554209147253,
+     "holds": true
+    },
+    "rung0_probe_windows": {
+     "n_windows": 445,
+     "by_m": [
+      {
+       "m": 25,
+       "bound": 1.0946656610223948,
+       "mean_ece": 0.10244058695895028,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 50,
+       "bound": 0.7740455120409899,
+       "mean_ece": 0.09549898885446995,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 100,
+       "bound": 0.5473328305111974,
+       "mean_ece": 0.09372397060009104,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 200,
+       "bound": 0.38702275602049496,
+       "mean_ece": 0.09193902041143207,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 400,
+       "bound": 0.2736664152555987,
+       "mean_ece": 0.08954504112319706,
+       "share_within_bound": 1.0
+      }
+     ],
+     "loglog_slope": -0.044301212170605106,
+     "holds": true
+    }
+   },
+   "S8_on_policy_windows_eps0": {
+    "rung1": {
+     "n_windows": 8868,
+     "by_m": [
+      {
+       "m": 25,
+       "bound": 1.0946656610223948,
+       "mean_ece": 0.12760381899530132,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 50,
+       "bound": 0.7740455120409899,
+       "mean_ece": 0.09896835767521929,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 100,
+       "bound": 0.5473328305111974,
+       "mean_ece": 0.08760434045385329,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 200,
+       "bound": 0.38702275602049496,
+       "mean_ece": 0.07963964002144278,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 400,
+       "bound": 0.2736664152555987,
+       "mean_ece": 0.0748038741957667,
+       "share_within_bound": 1.0
+      },
+      {
+       "m": 800,
+       "bound": 0.19351137801024748,
+       "mean_ece": 0.07261953854170082,
+       "share_within_bound": 1.0
+      }
+     ],
+     "loglog_slope": -0.15472251117392147,
+     "holds": true
+    }
+   }
+  },
+  "holds_for_frozen_rung1_on_probe_windows": true,
+  "assumption_check_on_policy": true
+ },
+ "theorem2": {
+  "statement_tested": "clipped IPW: w <= 1/eps, ESS >= sum(w)/W_max, SD ~ 1/sqrt(ESS), and exploration cost no worse than linear in eps",
+  "clauses": {
+   "a_max_ratio_le_1_over_eps": {
+    "holds": true,
+    "worst_ratio_x_eps": 1.0
+   },
+   "b_ess_ge_sumw_over_Wmax": {
+    "holds": true
+   },
+   "c_sd_tracks_inverse_sqrt_ess": {
+    "spearman": 0.41629112390915307,
+    "threshold": 0.5,
+    "holds": false,
+    "n": 58
+   },
+   "d_cost_no_worse_than_linear": {
+    "by_eps": {
+     "0.02": {
+      "mean_J_eps": 0.8597601955914808,
+      "linear_prediction": 0.8632363446228477,
+      "mean_diff": -0.0034761490313670786,
+      "se": 0.007840264436099274,
+      "holds": true
+     },
+     "0.05": {
+      "mean_J_eps": 0.882461618436585,
+      "linear_prediction": 0.86228982712503,
+      "mean_diff": 0.020171791311554853,
+      "se": 0.01317761692633356,
+      "holds": true
+     }
+    },
+    "J_pure_probe": 0.8323167730274743,
+    "J_eps0": 0.8638673562880593,
+    "holds": true
+   }
+  },
+  "holds": false
+ },
+ "reproduces_e1_S8_r1_at_eps0": {
+  "n": 29,
+  "max_abs_diff_J": 0.0
+ }
+}
