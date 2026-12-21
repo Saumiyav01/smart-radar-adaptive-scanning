@@ -1,15 +1,17 @@
 <div align="center">
 
-# Smart Radar Adaptive Scanning
+# When Does Causal Dwell Scheduling Help ESM?
 
-**A strictly causal replay harness and pre-registered evaluation of dwell scheduling for a wideband ESM receiver, on the Turing Synthetic Radar Dataset**
+### A Pre-Registered Oracle-Gap Decomposition
+
+**Repository `smart-radar-adaptive-scanning`: a strictly causal replay harness and pre-registered evaluation of dwell scheduling for a wideband ESM receiver, on the Turing Synthetic Radar Dataset**
 
 ![Python](https://img.shields.io/badge/Python-3.12-91CDA8?labelColor=20262D&style=flat-square)
 ![NumPy](https://img.shields.io/badge/NumPy-2.2.6-91CDA8?labelColor=20262D&style=flat-square)
 ![h5py](https://img.shields.io/badge/h5py-3.16.0-91CDA8?labelColor=20262D&style=flat-square)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7.1-91CDA8?labelColor=20262D&style=flat-square)
 ![TSRD](https://img.shields.io/badge/Hugging%20Face-TSRD%20v1.4.1-91CDA8?labelColor=20262D&style=flat-square)
-![pytest](https://img.shields.io/badge/pytest-182%20passed-91CDA8?labelColor=20262D&style=flat-square)
+![pytest](https://img.shields.io/badge/pytest-188%20passed-91CDA8?labelColor=20262D&style=flat-square)
 ![SHA-256 locks](https://img.shields.io/badge/pre--registration-SHA--256%20locks%20verified-DDF3E5?labelColor=20262D&style=flat-square)
 ![K2](https://img.shields.io/badge/K2-met%20%E2%80%A2%20S8%20falsified%20vs%20S0-E9AFC2?labelColor=20262D&style=flat-square)
 
@@ -23,6 +25,7 @@
   <a href="#software-and-implementation">Software</a> &nbsp;|&nbsp;
   <a href="#features-and-capabilities">Features</a> &nbsp;|&nbsp;
   <a href="#results-and-verification">Results</a> &nbsp;|&nbsp;
+  <a href="#figures">Figures</a> &nbsp;|&nbsp;
   <a href="#installation-and-quick-start">Quick Start</a> &nbsp;|&nbsp;
   <a href="#technical-challenges-and-engineering-decisions">Decisions</a> &nbsp;|&nbsp;
   <a href="#limitations-and-disclosures">Limitations</a> &nbsp;|&nbsp;
@@ -41,6 +44,8 @@
 | **S0** native periodic schedule | 0.899 [0.878, 0.919] | 0.910 [0.875, 0.942] | 3.02 [2.43, 3.65] | 0.65 |
 | **S8 v2, Rung 1** (locked) | 0.864 [0.826, 0.897] | 0.894 [0.839, 0.941] | 4.08 [3.10, 5.23] | 0.88 |
 | **S6** full-future oracle (lower bound on the optimum) | 0.994 [0.988, 0.998] | 0.997 [0.991, 1.000] | 0.19 [0.06, 0.35] | 19.33 |
+
+**K1-K5 are falsification conditions, not goals.** A condition that is *met* means the claim it guards is falsified. K2 is met here, so the claim that timing-based dwell scheduling gains over the native schedule is falsified on this sample; it is a negative result, not a secondary win.
 
 Source: `results/e1_summary.json`, `results/e1_headline.csv`. J is the mean over emitters of `1 - latency / T` (latency to first intercept, censored at the 30 s horizon). S8's higher dwell efficiency (emitters intercepted per dwell-second) does not translate into a better J. Full table: [E1](#e1-held-out-test-sample).
 
@@ -126,6 +131,7 @@ flowchart LR
 ```text
 smart-radar-adaptive-scanning/
 |-- README.md
+|-- reproduce_all.py            --check-hashes, --regenerate-figures, --paper-numbers (no raw data needed)
 |-- requirements.txt            pinned dependencies
 |-- pytest.ini                  pythonpath = src
 |-- .gitattributes              byte-exact (-text) locked files
@@ -149,14 +155,17 @@ smart-radar-adaptive-scanning/
 |   |-- audit.py                counterfactual-world leakage audit
 |   |-- p0.py, phase3.py, phase3b.py     gate runner, forecaster ladder, S8 selection
 |   |-- e1.py ... e5.py, e5_analysis.py, d1.py     experiment runners
-|-- tests/                      13 pytest files (182 tests)
+|   |-- figures.py, paper_numbers.py, repro.py     figures, paper-numbers sheet, hash-lock checks
+|-- tests/                      14 pytest files (188 tests), including the negative-result guard
 |-- docs/
 |   |-- preregistration.md, .sha256              locked
 |   |-- preregistration_amendment_s8.md, .sha256 locked
 |   |-- e1_protocol.md ... e5_d1_protocol.md     written before each run
+|   |-- errata.md                                corrections to earlier statements
 |   |-- REPO_LAYOUT.md                           early layout note (partial)
 |-- data/splits/                4 split manifests + SPLITS_INDEX.json hash index (tracked)
-|-- results/                    JSON, CSV and Markdown outputs of every experiment
+|-- results/                    JSON, CSV and Markdown outputs of every experiment; paper_numbers.md
+|-- figures/                    four figures, PDF and 300-DPI PNG
 |-- scripts/                    scene selection/download, E2 exploratory contrasts
 ```
 
@@ -192,13 +201,13 @@ The first two are recorded in `docs/preregistration.sha256` and `docs/preregistr
 | K = 2 in an evaluation | Supported and unit-tested; not used in E1-E5 |
 | Cells other than 500 MHz / D1 for the headline run | Only inside E3 folds; not part of E1 |
 | GRU forecaster | Not implemented (Rung 2 is a tree model) |
-| Figures, `paper_numbers.md`, single `reproduce_all.py` runner | Planned / pending (none exist in the repo) |
+| Figures (PDF + 300-DPI PNG), `results/paper_numbers.md`, `docs/errata.md`, `reproduce_all.py`, negative-result regression test | Implemented, tested |
 
 ---
 
 ## Results and Verification
 
-**Test suite.** `python -m pytest -q` gives **182 passed**. Tests that need local TSRD files are skipped when `data/tsrd_raw/` is absent.
+**Test suite.** `python -m pytest -q` gives **188 passed**, including a guard that fails if `J(S8 Rung 1) < J(S0)` stops holding in `results/e1_headline.csv`, a check that every hash lock verifies, and a check that `results/paper_numbers.md` equals a fresh regeneration. Tests that need local TSRD files are skipped when `data/tsrd_raw/` is absent.
 
 **Reproducibility checks.** E3 and E4 each re-run S8 at the primary cell and reproduce the E1 per-scene J exactly: `max |dJ| = 0.0` over 29 scenes (`results/e3_summary.json`, `results/e4_summary.json`). The D1 decomposition identity also holds with error 0.0.
 
@@ -311,7 +320,21 @@ Decomposition of the regret J(S6) - J(S8) = 0.130 [0.097, 0.169] on the 29 test 
 
 Dwell efficiency and top-3 band dwell share: S0 0.65 / 0.147, S4 0.60 / 0.526, S6 19.33 / 0.650, S7 0.68 / 0.107, S8 0.88 / 0.281 (`results/d1_summary.json`, `results/d1_association_gap.csv`).
 
-No figure files exist in the repository, so none are linked here.
+### Figures
+
+Regenerated from `results/*.json` by `python reproduce_all.py --regenerate-figures` (PDF and 300-DPI PNG in `figures/`, no raw data needed). Every number is traced in [`results/paper_numbers.md`](results/paper_numbers.md); corrections to earlier statements are in [`docs/errata.md`](docs/errata.md).
+
+![E1 headline: J, POI, TTFI and dwell efficiency across S0-S8 with 95% CIs](figures/fig1_e1_headline.png)
+*Fig. 1: E1 headline ([PDF](figures/fig1_e1_headline.pdf)).*
+
+![E2 shuffle and Poisson controls, and E5 locked Rung 1 versus clairvoyant S8](figures/fig2_e2_e5_predictability.png)
+*Fig. 2: E2 and E5 predictability ([PDF](figures/fig2_e2_e5_predictability.pdf)).*
+
+![E3 retune sweep with rho-star, coupling ablation and leave-one-out folds](figures/fig3_e3_retune_ablation.png)
+*Fig. 3: E3 retune sweep, ablation and folds ([PDF](figures/fig3_e3_retune_ablation.pdf)).*
+
+![E4 calibration against the null floor and the D1 association-gap waterfall](figures/fig4_e4_d1_calibration_gap.png)
+*Fig. 4: E4 calibration and D1 waterfall ([PDF](figures/fig4_e4_d1_calibration_gap.pdf)).*
 
 ---
 
@@ -325,9 +348,11 @@ pip install -r requirements.txt
 # unit and regression tests (pytest.ini sets pythonpath = src)
 python -m pytest -q
 
-# verify the pre-registration locks
+# verify every SHA-256 lock and regenerate the figures (no raw TSRD data needed)
+python reproduce_all.py --check-hashes --regenerate-figures
+
+# the two pre-registration locks on their own
 sha256sum -c docs/preregistration.sha256 docs/preregistration_amendment_s8.sha256
-PYTHONPATH=src python -c "from radar_replay import e1; print(sorted(e1.check_locks()))"
 ```
 
 The captures are not in the repository. They come from a gated Hugging Face dataset (access must be granted to your account), pinned at revision `112dd8866f5dff5b015438c26227f7fe152e54d1`:
@@ -363,7 +388,7 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 
 - **Small scenes only.** Development and test scenes are capped at 30 MiB per file (68 of the test files qualified). Results may not carry over to larger scenes.
 - **Paper-defined design axes.** TSRD ships one receiver configuration (500 MHz bands, a fixed dwell list, no retune field). The 250 and 1000 MHz channelizations, the dwell sets D2 and D3, and the retune cost rho are modelling choices defined in the pre-registration.
-- **Formalizations are mine.** The text of Theorems 1-3, the E2 conditions, the definition of the low-duty tail, and several metric definitions were written into the protocols by the implementer and should be checked against the paper.
+- **Formalizations are mine.** The text of Theorems 1-3, the E2 conditions, the definition of the low-duty tail, and several metric definitions were written into the protocols by the implementer and should be checked against the paper. Theorem 2 clause (c) fails (Spearman 0.416 against a 0.5 threshold) and the raw IPW effective sample size is only about 2-5% of the windows; both are recorded in [`docs/errata.md`](docs/errata.md).
 - **Rung 1 predictability limitation.** The locked forecaster has a predictability index of about 1 on TSRD and about 1.3 on the synthetic periodic worlds of E5, so it does not detect timing structure even where it exists. The clairvoyant arm in E5 is a diagnostic, not S8.
 - **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). S8 is sensitive to the data its isotonic map was fit on.
 - **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes, and E1, E3, E4 and E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.
@@ -381,7 +406,7 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 | 2 | Hash-verified splits, baselines S1-S5 and S7, pre-registration and hash lock | Complete |
 | 3 | Intercept logger and epsilon-probes, forecaster ladder, S8, validation fix, amendment 001 | Complete |
 | 4 | E1 (held-out headline), E2, E3, E4, E5, D1 | Complete |
-| 5 | Figures, `paper_numbers.md`, single `reproduce_all.py` runner | Pending (none of these files exist yet) |
+| 5 | Figures, `results/paper_numbers.md`, `docs/errata.md`, `reproduce_all.py`, negative-result regression test | Complete |
 
 ---
 
@@ -389,4 +414,4 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 
 - **Dataset:** Turing Synthetic Radar Dataset (TSRD), Hugging Face dataset `alan-turing-institute/turing-synthetic-radar-dataset`, version v1.4.1, pinned at revision `112dd8866f5dff5b015438c26227f7fe152e54d1`. License per its Hugging Face metadata: apache-2.0.
 - **Libraries:** NumPy 2.2.6, h5py 3.16.0, SciPy 1.16.1, scikit-learn 1.7.1, huggingface_hub 1.33.0, pytest 9.2.0 (`requirements.txt`).
-- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).
+- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`docs/errata.md`](docs/errata.md), [`results/paper_numbers.md`](results/paper_numbers.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).

@@ -4,3 +4,5 @@ data/splits/** -text
 docs/preregistration.sha256 -text
 docs/preregistration_amendment_s8.md -text
 docs/preregistration_amendment_s8.sha256 -text
+results/paper_numbers.md -text
+figures/* binary
