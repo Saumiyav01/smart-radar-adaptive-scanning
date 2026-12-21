@@ -202,3 +202,64 @@ def test_s8_with_calibrated_rung_runs_and_is_causal():
     fc = Forecaster(1, iso)
     res = leakage_audit(phase3.s8_factory(fc, 1, 0.02, SCHED), _bursty_world(5), CH)
     assert res["invariant"] and not S8Policy(36, D, fc).uses_ground_truth
+
+
+# ------------------------------------------------------------------ S8 v2 (Phase 3b)
+def _top3(env):
+    from radar_replay.camping import camping_metrics
+    return camping_metrics(env.records, CH.n_bands)["top3_dwell_share"]
+
+
+def test_frozen_v2_parameters_and_staleness_formula():
+    from radar_replay import s8 as S8mod
+    assert S8mod.FROZEN_V2 == {"eta": 5.0, "capped": False, "nu": 1.0}
+    capped = S8Policy(36, D, _fc(), eta=5.0, capped=True, nu=1.0)
+    free = S8mod.frozen_s8(36, D, _fc())
+    for pol in (capped, free):
+        pol.h.last_end[:] = 1.0
+    t = 1.0 + 2.15 * 0.5
+    assert capped.staleness(3, t) == pytest.approx(1.0 + 5.0 * 0.5)
+    assert free.staleness(3, t) == pytest.approx(1.0 + 5.0 * 0.5)
+    t2 = 1.0 + 2.15 * 4.0
+    assert capped.staleness(3, t2) == pytest.approx(6.0)                   # capped at 1 + eta
+    assert free.staleness(3, t2) == pytest.approx(1.0 + 5.0 * 4.0)         # unbounded keeps growing
+
+
+def test_v2_has_no_hard_sweep_but_visits_every_band_through_the_novelty_bonus():
+    from radar_replay import s8 as S8mod
+    w = _poisson_world()
+    env = make_env(w, SCHED, CH, RetuneCost(0.02, 0.0))
+    env.run(S8mod.frozen_s8(CH.n_bands, D, _fc()))
+    assert {r.band for r in env.records} == set(range(36))
+
+
+def test_v2_novelty_bonus_applies_only_to_never_visited_bands():
+    p = S8Policy(CH.n_bands, D, _fc(), eta=5.0, capped=False, nu=1.0)
+    ctx = types.SimpleNamespace(now_s=0.0, horizon_s=30.0, current_band=None, other_windows=(), channel=0,
+                                earliest_start=lambda b: 0.0, retune=RetuneCost(0.0, 0.0))
+    first = p.next_action(ctx)
+    assert first is not None and not p.visited.all()
+    p.observe(_obs(first.band, 0.0, first.tau_s, np.array([])))
+    assert p.visited[first.band]
+    assert p.next_action(ctx).band != first.band                           # the visited band no longer gets the bonus
+
+
+def test_v2_camps_less_than_v1_on_a_world_with_one_dominant_band():
+    from radar_replay import s8 as S8mod
+    w = _poisson_world()
+    e1 = make_env(w, SCHED, CH, RetuneCost(0.02, 0.0)); e1.run(S8Policy(CH.n_bands, D, _fc()))
+    e2 = make_env(w, SCHED, CH, RetuneCost(0.02, 0.0)); e2.run(S8mod.frozen_s8(CH.n_bands, D, _fc()))
+    assert _top3(e2) < _top3(e1)
+
+
+@pytest.mark.parametrize("k", [1, 2])
+def test_frozen_s8_passes_leakage_audit_with_rung1(k):
+    from radar_replay import s8 as S8mod
+    rng = np.random.default_rng(0)
+    p = rng.uniform(0, 1, 2000)
+    fc = Forecaster(1, IsotonicCalibrator().fit(p, rng.random(2000) < p ** 2))
+
+    def fac(world):
+        env = make_env(world, SCHED, CH, RetuneCost(0.02, 0.0), k)
+        return env, S8mod.frozen_s8(CH.n_bands, D, fc)
+    assert leakage_audit(fac, _bursty_world(6), CH)["invariant"]

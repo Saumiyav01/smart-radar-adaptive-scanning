@@ -17,12 +17,21 @@ from .actions import Action
 from .forecast import BandHistory, Forecaster
 
 START_OFFSETS_S = (0.0, 0.05, 0.1, 0.2)
+T_REF_S = 2.15
+# Frozen S8 v2 hyper-parameters (selected on validation scenes; see docs/preregistration_amendment_s8.md).
+# Chosen on the 10 validation scenes by the rule in radar_replay.phase3b. Plain S8Policy(...) keeps v1.
+FROZEN_V2: dict = {"eta": 5.0, "capped": False, "nu": 1.0}   # selected by radar_replay.phase3b
 
 
 class S8Policy:
     uses_ground_truth = False
 
-    def __init__(self, n_bands: int, dwell_set, forecaster: Forecaster, start_offsets=START_OFFSETS_S):
+    def __init__(self, n_bands: int, dwell_set, forecaster: Forecaster, start_offsets=START_OFFSETS_S,
+                 eta: float = 1.0, capped: bool = True, t_ref_s: float = T_REF_S, nu: float | None = None):
+        """eta / capped / t_ref_s: staleness  v_b(t) = 1 + eta * x  with x = (t - L_b) / t_ref_s, clipped to 1 if
+        `capped`. nu: novelty bonus added to v * P for a band never visited,  G = (v P + nu * 1[unvisited]) / (tau + rho).
+        nu = None is the Phase 3 (v1) behaviour: a hard initial sweep of every band, no bonus."""
+        self.eta, self.capped, self.t_ref, self.nu = eta, capped, t_ref_s, nu
         self.nb = n_bands
         self.D = tuple(sorted(float(x) for x in dwell_set))
         self.fc, self.offsets = forecaster, tuple(start_offsets)
@@ -30,6 +39,10 @@ class S8Policy:
         self.visited = np.zeros(n_bands, bool)
         self.last_choice: dict = {}
         self.log: list = []
+
+    def staleness(self, b: int, t: float) -> float:
+        x = (t - self.h.last_end[b]) / self.t_ref
+        return 1.0 + self.eta * (min(1.0, x) if self.capped else x)
 
     @staticmethod
     def _uncovered(ctx, b, s, tau) -> float:
@@ -52,7 +65,7 @@ class S8Policy:
         return out
 
     def next_action(self, ctx):
-        if not self.visited.all():
+        if self.nu is None and not self.visited.all():
             b = int(np.flatnonzero(~self.visited)[0])
             s = ctx.earliest_start(b)
             if s + self.D[0] > ctx.horizon_s + 1e-12:
@@ -66,7 +79,8 @@ class S8Policy:
         best, arg = -np.inf, None
         for (b, s, tau, rho, off), p in zip(cands, P):
             p_eff = p * self._uncovered(ctx, b, s, tau)
-            G = self.h.staleness(b, ctx.now_s) * p_eff / (tau + rho)
+            novelty = self.nu if (self.nu is not None and not self.visited[b]) else 0.0
+            G = (self.staleness(b, ctx.now_s) * p_eff + novelty) / (tau + rho)
             key = (G, -off, -tau, -b)
             if arg is None or key > best:
                 best, arg = key, (b, s, tau, p, G)
@@ -77,3 +91,9 @@ class S8Policy:
     def observe(self, obs):
         self.h.update(obs)
         self.visited[obs.band] = True
+
+
+def frozen_s8(n_bands: int, dwell_set, forecaster: Forecaster) -> S8Policy:
+    """S8 with the validation-selected hyper-parameters (FROZEN_V2)."""
+    assert FROZEN_V2, "FROZEN_V2 not set"
+    return S8Policy(n_bands, dwell_set, forecaster, **FROZEN_V2)

@@ -279,7 +279,7 @@ class _Probe(S8Policy):
         if act is not None and self.visited.all():
             t = self.D[0]
             den = np.array([t + ctx.retune(ctx.current_band, b) for b in range(self.nb)])
-            v = np.array([self.h.staleness(b, ctx.now_s) for b in range(self.nb)])
+            v = np.array([self.staleness(b, ctx.now_s) for b in range(self.nb)])
             r = np.array([self.h.rate(b) for b in range(self.nb)])
             self.agree_rate += int(act.band == int(np.argmax(v * r / den)))
             self.agree_sat += int(act.band == int(np.argmax(v * (1 - np.exp(-r * t)) / den)))
