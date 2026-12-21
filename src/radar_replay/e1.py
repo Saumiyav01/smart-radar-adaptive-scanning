@@ -108,10 +108,18 @@ def run_one(name, world, sched):
     return env, pol
 
 
+def drop_empty(results):
+    """Scenes with no emitters carry no emitter-level information (protocol addendum 1)."""
+    keep = [r for r in results if not r.get("empty")]
+    return keep, [r["scene"] for r in results if r.get("empty")]
+
+
 def scene_job(args):
     path, policies = args
     sched = load_native_schedule(P3.SCAN)
     w = StareWorld.from_h5(path)
+    if len(w) == 0 or len(np.unique(w._labels)) == 0:
+        return {"scene": os.path.basename(path), "empty": True}
     T = w.duration_s
     reg = emitter_regimes(path, w)
     labs = w._labels
@@ -183,6 +191,7 @@ def stratum_boot(per_scene, n=N_BOOT, seed=0):
 
 
 def aggregate(results, policies, outdir, locks, manifest_info):
+    results, empty = drop_empty(results)
     S = len(results)
     scenes = [r["scene"] for r in results]
     met = ("poi", "yield_pulses", "mean_ttfi_s", "J", "dwell_eff")
@@ -203,7 +212,8 @@ def aggregate(results, policies, outdir, locks, manifest_info):
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    summ = {"n_scenes": S, "locks": locks, "manifest": manifest_info, "policies": {}}
+    summ = {"n_scenes": S, "n_empty_scenes": len(empty), "empty_scenes": empty, "locks": locks,
+            "manifest": manifest_info, "policies": {}}
     for p in policies:
         e = {m: ci_of(M[p][m]) for m in met}
         if have6:
@@ -273,7 +283,7 @@ def aggregate(results, policies, outdir, locks, manifest_info):
                 if kind == "density_tercile":
                     mask = np.full(len(lab), terc[si] == int(g))
                 else:
-                    mask = np.array([bool(sel(r, int(x))) for x in lab])
+                    mask = np.array([bool(sel(r, int(x))) for x in lab], dtype=bool)
                 hit = np.array(e["hit"], float)[mask]
                 lat = np.array(e["latency"], float)[mask]
                 u = 1.0 - lat / e["T"]

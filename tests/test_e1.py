@@ -49,3 +49,21 @@ def test_locks_verify_and_detect_tampering(tmp_path, monkeypatch):
 
 def test_policy_list_matches_protocol():
     assert e1.POLICIES[-4:] == ("S6", "S7", "S8_r1", "S8_r2") and len(e1.BASELINES) == 12
+
+
+def test_empty_scenes_are_dropped_and_named():
+    res = [{"scene": "a.h5"}, {"scene": "b.h5", "empty": True}, {"scene": "c.h5"}]
+    keep, empty = e1.drop_empty(res)
+    assert [r["scene"] for r in keep] == ["a.h5", "c.h5"] and empty == ["b.h5"]
+
+
+def test_scene_job_handles_an_empty_capture(tmp_path):
+    import h5py
+    p = tmp_path / "empty.h5"
+    with h5py.File(p, "w") as f:
+        f["data"] = np.empty((0, 5))
+        f["labels"] = np.empty((0, 1), dtype=np.int8)
+        g = f.create_group("metadata/receiver")
+        g.attrs["collection_time_s"] = 30.0
+    out = e1.scene_job((str(p), ("S0",)))
+    assert out == {"scene": "empty.h5", "empty": True}

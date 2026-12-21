@@ -41,3 +41,10 @@ POI, pulse yield (distinct pulses intercepted), mean TTFI, J, as in the pre-regi
 - **K2 (pre-registered):** met (the claim is falsified) if the lower 95 % CI bound of J(S8, Rung 1) - J(S0) is not above 0.
 - **K1 (pre-registered, computed from the same run):** met if the lower 95 % CI bound of J(S6) - J(S0) is not above 0.
 - K3 (needs the best-validation baseline), K4 (needs a window coverage S8 does not issue) and K5 (needs the leave-one-out cells) are **not evaluated in E1**.
+
+## Addendum 1 (written after the first E1 run crashed in aggregation, before any E1 result was read)
+The first run executed all policies but failed while aggregating, and wrote no summary. The cause is a data property: sampled test scene
+`config_162.h5` is an empty capture (0 pulses, 0 emitters), which the aggregation code did not handle. The partial output file was deleted unread.
+**Rule (declared before the rerun):** a scene with no emitters carries no emitter-level information (J, POI and TTFI are undefined). It stays in the manifest,
+is not run, is excluded from every scene-level statistic and every stratum, and is counted and named in the summary (`n_empty_scenes`, `empty_scenes`).
+The rerun is otherwise identical. This is the disclosed repeat the protocol allows.
