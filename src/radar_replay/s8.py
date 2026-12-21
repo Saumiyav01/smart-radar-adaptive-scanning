@@ -27,10 +27,16 @@ class S8Policy:
     uses_ground_truth = False
 
     def __init__(self, n_bands: int, dwell_set, forecaster: Forecaster, start_offsets=START_OFFSETS_S,
-                 eta: float = 1.0, capped: bool = True, t_ref_s: float = T_REF_S, nu: float | None = None):
+                 eta: float = 1.0, capped: bool = True, t_ref_s: float = T_REF_S, nu: float | None = None,
+                 rho_aware: bool = True, tau_rule: str | None = None, cover_q: float = 0.8):
         """eta / capped / t_ref_s: staleness  v_b(t) = 1 + eta * x  with x = (t - L_b) / t_ref_s, clipped to 1 if
         `capped`. nu: novelty bonus added to v * P for a band never visited,  G = (v P + nu * 1[unvisited]) / (tau + rho).
-        nu = None is the Phase 3 (v1) behaviour: a hard initial sweep of every band, no bonus."""
+        nu = None is the Phase 3 (v1) behaviour: a hard initial sweep of every band, no bonus.
+
+        Ablation switches (E3 only; the defaults are the frozen S8): rho_aware=False drops rho from the denominator of G;
+        tau_rule="coverage" sizes each (band, offset) dwell as the shortest tau in D whose forecast P reaches cover_q
+        (the longest if none does), instead of letting G pick tau."""
+        self.rho_aware, self.tau_rule, self.cover_q = rho_aware, tau_rule, cover_q
         self.eta, self.capped, self.t_ref, self.nu = eta, capped, t_ref_s, nu
         self.nb = n_bands
         self.D = tuple(sorted(float(x) for x in dwell_set))
@@ -76,11 +82,21 @@ class S8Policy:
         if not cands:
             return None
         P = self.fc.predict_many(self.h, [(b, s, t) for b, s, t, _, _ in cands], ctx.now_s)
+        items = list(zip(cands, P))
+        if self.tau_rule == "coverage":
+            groups: dict = {}
+            for (b, s, tau, rho, off), p in items:
+                groups.setdefault((b, off), []).append((tau, s, rho, float(p)))
+            items = []
+            for (b, off), lst in groups.items():
+                lst.sort()
+                tau, s, rho, p = next((x for x in lst if x[3] >= self.cover_q), lst[-1])
+                items.append(((b, s, tau, rho, off), p))
         best, arg = -np.inf, None
-        for (b, s, tau, rho, off), p in zip(cands, P):
+        for (b, s, tau, rho, off), p in items:
             p_eff = p * self._uncovered(ctx, b, s, tau)
             novelty = self.nu if (self.nu is not None and not self.visited[b]) else 0.0
-            G = (self.staleness(b, ctx.now_s) * p_eff + novelty) / (tau + rho)
+            G = (self.staleness(b, ctx.now_s) * p_eff + novelty) / (tau + (rho if self.rho_aware else 0.0))
             key = (G, -off, -tau, -b)
             if arg is None or key > best:
                 best, arg = key, (b, s, tau, p, G)
