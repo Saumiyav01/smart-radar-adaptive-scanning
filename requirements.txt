@@ -2,3 +2,5 @@ numpy==2.2.6
 h5py==3.16.0
 huggingface_hub==1.33.0
 pytest==9.2.0
+scikit-learn==1.7.1
+scipy==1.16.1

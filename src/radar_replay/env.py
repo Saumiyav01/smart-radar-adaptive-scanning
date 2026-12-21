@@ -50,6 +50,9 @@ class PolicyContext:
     dwell_set_s: tuple
     retune: RetuneCost
     horizon_s: float
+    # Most recent executed dwell (band, start_s, end_s) on every *other* channel: receiver state the
+    # policy itself produced, never pulses. Empty for K = 1.
+    other_windows: tuple = ()
 
     def earliest_start(self, band: int) -> float:
         return self.now_s + self.retune(self.current_band, band)
@@ -102,6 +105,7 @@ class ReplayEnv:
         self._free_s = [0.0] * self.n_channels
         self._band: list = [None] * self.n_channels
         self._records: list[ExecutionRecord] = []
+        self._last_window: list = [None] * self.n_channels
 
     # ------------------------------------------------------------------
     def context(self, channel: int = 0) -> PolicyContext:
@@ -114,6 +118,7 @@ class ReplayEnv:
             dwell_set_s=self.dwell_set_s,
             retune=self.retune,
             horizon_s=self.horizon_s,
+            other_windows=tuple(w for c, w in enumerate(self._last_window) if c != channel and w is not None),
         )
 
     def execute(self, a: Action) -> Observation:
@@ -149,6 +154,7 @@ class ReplayEnv:
             ExecutionRecord(k, a.band, a.start_s, end, self._free_s[k], rho, len(idx), idx)
         )
         self._free_s[k] = end
+        self._last_window[k] = (a.band, a.start_s, end)
         self._band[k] = a.band
         return Observation(k, a.band, a.start_s, end, rows)
 
