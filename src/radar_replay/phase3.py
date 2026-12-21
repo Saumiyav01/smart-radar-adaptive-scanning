@@ -307,7 +307,8 @@ def run_policy(world, sched, name, fc=None, rho=RHO):
     env = make_env(world, sched, CH, RetuneCost(rho, 0.0))
     pol = S8Policy(CH.n_bands, D1, fc) if name == "S8" else make_policy(name, CH, D1, sched, 0)
     env.run(pol)
-    return summarize(emitter_outcomes(env, world))
+    from .camping import camping_metrics
+    return {**summarize(emitter_outcomes(env, world)), **camping_metrics(env.records, CH.n_bands)}
 
 
 def _log(msg):
@@ -429,10 +430,11 @@ def main():
     if todo("s8_validation"):
         names = ("S0", "S1", "S3", "S4", "S5b_c", "S8")
         perf = {n: [run_policy(w, sched, n, fc) for w in val_worlds] for n in names}
-        perf_s = {n: {k: float(np.mean([x[k] for x in v])) for k in ("poi", "mean_ttfi_s", "J")} for n, v in perf.items()}
+        perf_s = {n: {k: float(np.mean([x[k] for x in v])) for k in ("poi", "mean_ttfi_s", "J", "top3_dwell_share", "band_entropy_norm")} for n, v in perf.items()}
         dJ = paired_bootstrap_ci(np.array([x["J"] - y["J"] for x, y in zip(perf["S8"], perf["S0"])]))
         out["s8_validation"] = {"mean_levels": perf_s, "dJ_S8_minus_S0": {"mean": dJ[0], "ci95": [dJ[1], dJ[2]]},
                                 "per_scene_J": {n: [x["J"] for x in v] for n, v in perf.items()},
+                                "per_scene_top3_dwell_share": {n: [x["top3_dwell_share"] for x in v] for n, v in perf.items()},
                                 "note": "validation scenes, not confirmatory"}
         save(); _log("S8 validation performance done")
 

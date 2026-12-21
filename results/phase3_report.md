@@ -88,17 +88,17 @@ audits in `tests/test_forecast_s8.py`. S8's actions never depend on emitter IDs 
 
 **Performance on the 10 validation scenes: S8 as specified is worse than S0, in every scene.**
 
-| Policy | POI | Mean TTFI (s) | J |
-|---|---:|---:|---:|
-| S0 | 0.928 | 2.64 | 0.912 |
-| S1 | 0.905 | 3.17 | 0.894 |
-| S3 | 0.281 | 15.23 | 0.492 |
-| S4 | 0.838 | 3.71 | 0.876 |
-| S5b_c | 0.952 | 2.05 | 0.932 |
-| S8 | 0.453 | 12.18 | 0.594 |
+| Policy | POI | Mean TTFI (s) | J | Top-3 band dwell share |
+|---|---:|---:|---:|---:|
+| S0 | 0.928 | 2.64 | 0.912 | 0.15 |
+| S1 | 0.905 | 3.17 | 0.894 | 0.08 |
+| S3 | 0.281 | 15.23 | 0.492 | 0.94 |
+| S4 | 0.838 | 3.71 | 0.876 | 0.52 |
+| S5b_c | 0.952 | 2.05 | 0.932 | 0.12 |
+| S8 | 0.453 | 12.18 | 0.594 | 0.85 |
 
 S8 - S0: dJ = -0.318 [-0.394, -0.234] (S8 below S0 in 10 of 10 scenes).
-- **Cause (diagnosed, not tuned):** S8 camps. On 3 validation scenes with Rung 0, 1 and 2 forecasters, its top-3-band dwell share is 0.48-0.92, close to S3's.
+- **Cause (diagnosed, not tuned):** S8 camps. Across the 10 validation scenes its top-3-band dwell share is 0.85 on average (per scene 0.46-0.94), against 0.15 for S0 and 0.94 for S3. A 3-scene check with Rung 0, 1 and 2 forecasters gave 0.48-0.92, so it is not specific to the shipped rung.
   G rewards the probability that a dwell intercepts *any* pulse, and busy bands always score high, however well the forecast is calibrated.
   Nothing in G values *new* information (a first intercept of an emitter), which is what J scores.
 - If this held on test, K2 (no gain over S0) and K3 (no gain over the best causal baseline) in the preregistration would be falsified.
