@@ -393,8 +393,25 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 - **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). S8 is sensitive to the data its isotonic map was fit on.
 - **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes, and E1, E3, E4 and E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.
 - **S7 is not a bound.** It is an association-oracle diagnostic, not a proven upper bound.
-- **Raw data excluded.** No `.h5` capture, cache or model binary is tracked; the Rung 2 tree and logged windows live under the ignored `data/` directory.
+- **Raw data excluded.** No `.h5` capture, cache or model binary is tracked; the Rung 2 tree and logged windows live under the ignored `data/` directory. How to obtain the gated captures is in [`data/tsrd_raw/README.md`](data/tsrd_raw/README.md).
 - **Window coverage** is defined only for forecasters that issue a predicted window (S5); it is not defined for S8.
+
+### Threats to Validity
+
+- **Sample size.** The held-out evidence is 29 non-empty test scenes (30 sampled; `config_162` is empty), so confidence intervals are wide: the K2 interval, [-0.071, -0.005], is close to zero at its upper end and the Holm-adjusted p-value for S8 versus S0 is 0.128.
+- **Scene size.** Scenes are capped at 30 MiB per file, so they are small (median 15 emitters per development scene). The result is not shown to hold for larger, denser scenes.
+- **Single receiver.** Every headline run uses K = 1, the TSRD native configuration. K = 2 is implemented and unit-tested but not evaluated.
+- **World change from Gate 1.** Scan files cannot be replayed on stare files (0 of 17,618 pulses matched), so the evaluation uses a stare-only world and S0 is the native schedule replayed on it, not the original scan data.
+- **Theorem 2 clause (c).** The clause that the IPW bootstrap SD tracks 1/sqrt(ESS) fails: Spearman 0.416 against a 0.50 threshold chosen by the implementer. Theorem 2 as formalized therefore fails, and the raw IPW estimate is treated as a diagnostic (`docs/errata.md`).
+- **Reuse of the test scenes.** E1 and E3-E5 re-use the same 29 scenes, so E3-E5 are secondary analyses.
+
+### What Would Change the Verdict
+
+S8, its forecaster and the amendment are locked, so any of the following would need a new pre-registered amendment and a fresh run.
+
+- **A forecaster class that reaches Pi-hat >= 2 on the E5 periodic combs** under the locked uniform-probe measurement. Rung 1 reaches only 1.27-1.36 there, so Theorem 3 part A is untestable today; a forecaster that clears the premise would make the timing-gain claim testable.
+- **Dense scenes above 30 MiB.** If predictable timing structure appears only in scenes the cap excludes, S8 could behave differently there.
+- **A K = 2 evaluation or other retune regimes**, where the primary cell is no longer the binding setting. For reference, in the swept range S8 never crosses S0 (E3); it passes S5c only above rho* of about 0.072 s.
 
 ---
 

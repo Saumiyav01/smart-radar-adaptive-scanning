@@ -3,3 +3,7 @@ data/*
 __pycache__/
 *.pyc
 .pytest_cache/
+*.h5
+!data/tsrd_raw/
+data/tsrd_raw/*
+!data/tsrd_raw/README.md
