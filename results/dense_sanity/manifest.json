@@ -1,0 +1,32 @@
+{
+ "revision": "112dd8866f5dff5b015438c26227f7fe152e54d1",
+ "pool_size_above_30MiB": 182,
+ "total_mib": 483.1497678756714,
+ "scenes": [
+  {
+   "file": "stare/test_stare/config_64.h5",
+   "mib": 41.32519721984863,
+   "sha256": "3213e5bd941dc1f22ba45eb5c9aba0084764a98934f3c96f55c054b6e27006fe"
+  },
+  {
+   "file": "stare/test_stare/config_248.h5",
+   "mib": 61.577653884887695,
+   "sha256": "3b4635c2b150853fc787c1ebe284394797051a312364e75317069baafdd15487"
+  },
+  {
+   "file": "stare/test_stare/config_156.h5",
+   "mib": 107.55078601837158,
+   "sha256": "66d5e55de5685cf61ea1958557ec15588cb1a75b898f60a8cd45f41aaf54004f"
+  },
+  {
+   "file": "stare/test_stare/config_229.h5",
+   "mib": 118.50449466705322,
+   "sha256": "1dbfa29855be201a2e0d56bd4fe8fd3960b6b2d09fdb33c9c0a0464bfc612370"
+  },
+  {
+   "file": "stare/test_stare/config_107.h5",
+   "mib": 154.19163608551025,
+   "sha256": "7c17b1439247d931c1004539979512fae0ce4f9881852dbb81b18361e91af77b"
+  }
+ ]
+}
