@@ -1,0 +1,61 @@
+{
+ "note": "post-hoc and exploratory; the pre-declared analysis is results/e2_summary.json",
+ "primary_21": {
+  "dJ_true_minus_shuffle": {
+   "mean": 0.015826310959419602,
+   "ci95": [
+    -0.0032458135719863122,
+    0.03713345881979476
+   ],
+   "n_scenes": 21,
+   "scenes_where_first_is_larger": 12
+  },
+  "dJ_true_minus_poisson": {
+   "mean": -0.0009845461032081085,
+   "ci95": [
+    -0.026421018270884,
+    0.027105727927553523
+   ],
+   "n_scenes": 21,
+   "scenes_where_first_is_larger": 10
+  },
+  "dJ_shuffle_minus_poisson": {
+   "mean": -0.016810857062627714,
+   "ci95": [
+    -0.03200508499569844,
+    -0.0018495923304673713
+   ],
+   "n_scenes": 21,
+   "scenes_where_first_is_larger": 7
+  }
+ },
+ "all_31": {
+  "dJ_true_minus_shuffle": {
+   "mean": 0.024970322007063873,
+   "ci95": [
+    0.0069692482811844194,
+    0.04499463218497234
+   ],
+   "n_scenes": 31,
+   "scenes_where_first_is_larger": 21
+  },
+  "dJ_true_minus_poisson": {
+   "mean": -0.011680574232044513,
+   "ci95": [
+    -0.03228465683670227,
+    0.009665590568815389
+   ],
+   "n_scenes": 31,
+   "scenes_where_first_is_larger": 11
+  },
+  "dJ_shuffle_minus_poisson": {
+   "mean": -0.036650896239108395,
+   "ci95": [
+    -0.05656488648170353,
+    -0.018876130050273172
+   ],
+   "n_scenes": 31,
+   "scenes_where_first_is_larger": 7
+  }
+ }
+}
