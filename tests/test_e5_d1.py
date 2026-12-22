@@ -60,6 +60,7 @@ def test_theorem3_verdict_logic():
     assert e5_analysis.verdict([_cell(0.5, 0.0, 0.0, 3.0, True, True)])["A_locked_S8_rung1"]["holds"] is True
 
 
+@pytest.mark.skipif(not os.path.exists("data/tsrd_raw/scan/train_scan/config_1.h5"), reason="TSRD native scan file (gated data) absent")
 def test_pi_job_runs_on_a_synthetic_world():
     r = e5.job(("pi", 0.5, 0.0, 1000, 0.0))
     assert r["kind"] == "pi" and r["pi_clairvoyant"] > 3 and 0 < r["hit_rate"] < 1 and r["n_windows"] > 500

@@ -11,7 +11,7 @@
 ![h5py](https://img.shields.io/badge/h5py-3.16.0-91CDA8?labelColor=20262D&style=flat-square)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7.1-91CDA8?labelColor=20262D&style=flat-square)
 ![TSRD](https://img.shields.io/badge/Hugging%20Face-TSRD%20v1.4.1-91CDA8?labelColor=20262D&style=flat-square)
-![pytest](https://img.shields.io/badge/pytest-188%20passed-91CDA8?labelColor=20262D&style=flat-square)
+![pytest](https://img.shields.io/badge/pytest-188%20total%20%7C%207%20skip%20without%20raw%20data-91CDA8?labelColor=20262D&style=flat-square)
 ![SHA-256 locks](https://img.shields.io/badge/pre--registration-SHA--256%20locks%20verified-DDF3E5?labelColor=20262D&style=flat-square)
 ![K2](https://img.shields.io/badge/K2-met%20%E2%80%A2%20S8%20falsified%20vs%20S0-E9AFC2?labelColor=20262D&style=flat-square)
 
@@ -207,7 +207,7 @@ The first two are recorded in `docs/preregistration.sha256` and `docs/preregistr
 
 ## Results and Verification
 
-**Test suite.** `python -m pytest -q` gives **188 passed**, including a guard that fails if `J(S8 Rung 1) < J(S0)` stops holding in `results/e1_headline.csv`, a check that every hash lock verifies, and a check that `results/paper_numbers.md` equals a fresh regeneration. Tests that need local TSRD files are skipped when `data/tsrd_raw/` is absent.
+**Test suite.** `python -m pytest -q` runs 188 tests: **188 passed** with the raw TSRD files present, and **181 passed, 7 skipped, 0 failed** on a fresh clone without them (checked), including a guard that fails if `J(S8 Rung 1) < J(S0)` stops holding in `results/e1_headline.csv`, a check that every hash lock verifies, and a check that `results/paper_numbers.md` equals a fresh regeneration. The 7 tests that need the gated raw `.h5` captures skip when `data/tsrd_raw/` is absent.
 
 **Reproducibility checks.** E3 and E4 each re-run S8 at the primary cell and reproduce the E1 per-scene J exactly: `max |dJ| = 0.0` over 29 scenes (`results/e3_summary.json`, `results/e4_summary.json`). The D1 decomposition identity also holds with error 0.0.
 
@@ -273,7 +273,7 @@ The pooled Rung 1 predictability index is 1.03 (train) and 1.02 (validation). E2
 | S5b_u (point forecast + fixed margin) | 0.897 | +0.034 [+0.006, +0.066] | -0.002 [-0.028, +0.017] |
 | S0 | 0.899 | +0.036 [+0.005, +0.071] | - |
 
-- **Break-even retune time rho\*.** Versus S0 there is no crossing in the swept range {0, 0.005, 0.02, 0.05, 0.1} s: S8 is below S0 at every value (-0.019 [-0.053, +0.014] at 0.1 s). **Versus S5c, rho\* is about 0.072 s** (0.0721 uncoupled, 0.0726 coupled, both statistically supported): S8 passes S5c only where S5c, which ignores retune cost, collapses (S8 minus S5c_c = +0.075 [+0.039, +0.113] at 0.1 s).
+- **Break-even retune time rho\*.** (The 0.1 s point was added after E1; the pre-registered grid stops at 0.05 s, so rho\* is exploratory, see [Threats to Validity](#threats-to-validity).) Versus S0 there is no crossing in the swept range {0, 0.005, 0.02, 0.05, 0.1} s: S8 is below S0 at every value (-0.019 [-0.053, +0.014] at 0.1 s). **Versus S5c, rho\* is about 0.072 s** (0.0721 uncoupled, 0.0726 coupled, both statistically supported): S8 passes S5c only where S5c, which ignores retune cost, collapses (S8 minus S5c_c = +0.075 [+0.039, +0.113] at 0.1 s).
 - **Leave-one-out folds** (calibrator refit on the other cells), S8 minus S0 in J: 250 MHz +0.000 [-0.025, +0.025]; 500 MHz -0.003 [-0.020, +0.015]; 1000 MHz -0.046 [-0.080, -0.018]; dwell sets D1 -0.022 [-0.053, +0.005], D2 -0.041 [-0.064, -0.021], D3 -0.031 [-0.053, -0.009].
 - **Robustness grid** (miss probability {0, 0.1, 0.3} x ToA noise {0, 1, 10 ms}): S8 minus S0 stays between -0.051 and -0.034.
 - **K4: met** via the ECE clause (0.069 versus floor 0.011; the coverage clause is not evaluable for S8). **K5: met**: the lower CI bound is not above 0 in all six folds, and the variance non-inferiority check fails (SD ratio 1.216 against the 1.20 margin). **K3** (extra check): S8 minus S5a_c = -0.033 [-0.065, -0.005], met.
@@ -287,7 +287,7 @@ The pooled Rung 1 predictability index is 1.03 (train) and 1.02 (validation). E2
 | 5% | 0.0611 (0.0111) | 0.1342 | +0.019 [-0.006, +0.046] | 15.5 | 20 (= 1/eps) |
 | 100% (reference) | 0.0496 (0.0085) | 0.1196 | - | 319 | 1 |
 
-Labeling and calibration sources, scored on held-out scenes' probe windows (n = 602, 5-fold scene cross-fitting): frozen Rung 1 ECE 0.032 (floor 0.033), Brier 0.099; native-schedule source A ECE 0.120, Brier 0.112; probe audit set C ECE 0.057, Brier 0.099; censoring-aware nested sub-window labels B cannot calibrate alone (silence is censored, never 0, so only positives remain: ECE 0.872); the naive contrast with silence coded 0 gives ECE 0.063.
+Labeling and calibration sources, scored on held-out scenes' probe windows (n = 602, 5-fold scene cross-fitting): frozen Rung 1 ECE 0.032 (floor 0.033), Brier 0.099; native-schedule source A ECE 0.120, Brier 0.112; probe audit set C ECE 0.057 (floor 0.034), Brier 0.099 (the probe audit **matches frozen Rung 1 on Brier** (0.0994 versus 0.0989) **but not on ECE**: 0.057 against 0.032, and its floor is 0.034, so its ECE sits above its null floor while frozen Rung 1's does not); censoring-aware nested sub-window labels B cannot calibrate alone (silence is censored, never 0, so only positives remain: ECE 0.872); the naive contrast with silence coded 0 gives ECE 0.063.
 
 - **Theorem 1** (as formalized in `docs/e4_protocol.md`): the finite-sample bound holds in all subsets for Rung 1, but also for uncalibrated Rung 0 and for on-policy windows, so the check does not discriminate. The log-log slope of ECE against sample size is about -0.50 and -0.34 for Rung 1 on the 2% and 5% probe sets, and near zero for Rung 0.
 - **Theorem 2:** the max-ratio clause, the ESS clause and the linear-cost clause hold; the clause that the bootstrap SD tracks 1/sqrt(ESS) fails (Spearman 0.42 against the 0.5 threshold), so Theorem 2 as formalized **fails**. The raw IPW index is unstable at 2-5% probing, while the pooled probe-only estimate stays near 1.0-1.1.
@@ -391,7 +391,7 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 - **Formalizations are mine.** The text of Theorems 1-3, the E2 conditions, the definition of the low-duty tail, and several metric definitions were written into the protocols by the implementer and should be checked against the paper. Theorem 2 clause (c) fails (Spearman 0.416 against a 0.5 threshold) and the raw IPW effective sample size is only about 2-5% of the windows; both are recorded in [`docs/errata.md`](docs/errata.md).
 - **Rung 1 predictability limitation.** The locked forecaster has a predictability index of about 1 on TSRD and about 1.3 on the synthetic periodic worlds of E5, so it does not detect timing structure even where it exists. The clairvoyant arm in E5 is a diagnostic, not S8.
 - **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). S8 is sensitive to the data its isotonic map was fit on.
-- **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes, and E1, E3, E4 and E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.
+- **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes. E1, E3 and E4 use the same 29 held-out test scenes (so E3 and E4 are secondary analyses); **E2 uses development scenes only** (train and validation, never the test files); **E5 is synthetic** (generated periodic-comb worlds, no TSRD scene), and D1 decomposes the E1 test results.
 - **S7 is not a bound.** It is an association-oracle diagnostic, not a proven upper bound.
 - **Raw data excluded.** No `.h5` capture, cache or model binary is tracked; the Rung 2 tree and logged windows live under the ignored `data/` directory. How to obtain the gated captures is in [`data/tsrd_raw/README.md`](data/tsrd_raw/README.md).
 - **Window coverage** is defined only for forecasters that issue a predicted window (S5); it is not defined for S8.
@@ -403,7 +403,8 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 - **Single receiver.** Every headline run uses K = 1, the TSRD native configuration. K = 2 is implemented and unit-tested but not evaluated.
 - **World change from Gate 1.** Scan files cannot be replayed on stare files (0 of 17,618 pulses matched), so the evaluation uses a stare-only world and S0 is the native schedule replayed on it, not the original scan data.
 - **Theorem 2 clause (c).** The clause that the IPW bootstrap SD tracks 1/sqrt(ESS) fails: Spearman 0.416 against a 0.50 threshold chosen by the implementer. Theorem 2 as formalized therefore fails, and the raw IPW estimate is treated as a diagnostic (`docs/errata.md`).
-- **Reuse of the test scenes.** E1 and E3-E5 re-use the same 29 scenes, so E3-E5 are secondary analyses.
+- **Reuse of the test scenes.** E1, E3 and E4 (and the D1 decomposition of E1) use the same 29 test scenes, so E3 and E4 are secondary analyses. E2 uses development scenes and E5 uses synthetic worlds, so neither reuses a test scene.
+- **The rho = 0.1 s point in E3 was added after E1.** The pre-registered retune grid is {0, 0.005, 0.02, 0.05} s (`docs/preregistration.md`). The E3 protocol, committed after the E1 result was known, extended the sweep to {0, 0.005, 0.02, 0.05, 0.1} s. The reported break-even **rho\* of about 0.072 s versus S5c exists only because of that post-hoc 0.1 s point**: within the pre-registered grid S8 never passes S5c or S0. Treat rho\* as exploratory.
 
 ### What Would Change the Verdict
 

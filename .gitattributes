@@ -6,3 +6,5 @@ docs/preregistration_amendment_s8.md -text
 docs/preregistration_amendment_s8.sha256 -text
 results/paper_numbers.md -text
 figures/* binary
+results/e1_test_manifest.json -text
+results/phase3_models/isotonic_rung1.json -text
