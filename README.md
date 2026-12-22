@@ -11,7 +11,7 @@
 ![h5py](https://img.shields.io/badge/h5py-3.16.0-91CDA8?labelColor=20262D&style=flat-square)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7.1-91CDA8?labelColor=20262D&style=flat-square)
 ![TSRD](https://img.shields.io/badge/Hugging%20Face-TSRD%20v1.4.1-91CDA8?labelColor=20262D&style=flat-square)
-![pytest](https://img.shields.io/badge/pytest-188%20passed-91CDA8?labelColor=20262D&style=flat-square)
+![pytest](https://img.shields.io/badge/pytest-194%20passed-91CDA8?labelColor=20262D&style=flat-square)
 ![SHA-256 locks](https://img.shields.io/badge/pre--registration-SHA--256%20locks%20verified-DDF3E5?labelColor=20262D&style=flat-square)
 ![K2](https://img.shields.io/badge/K2-met%20%E2%80%A2%20S8%20falsified%20vs%20S0-E9AFC2?labelColor=20262D&style=flat-square)
 
@@ -25,6 +25,7 @@
   <a href="#software-and-implementation">Software</a> &nbsp;|&nbsp;
   <a href="#features-and-capabilities">Features</a> &nbsp;|&nbsp;
   <a href="#results-and-verification">Results</a> &nbsp;|&nbsp;
+  <a href="#diagnostic-v2-post-hoc-follow-up">Diagnostic v2</a> &nbsp;|&nbsp;
   <a href="#figures">Figures</a> &nbsp;|&nbsp;
   <a href="#installation-and-quick-start">Quick Start</a> &nbsp;|&nbsp;
   <a href="#technical-challenges-and-engineering-decisions">Decisions</a> &nbsp;|&nbsp;
@@ -320,6 +321,33 @@ Decomposition of the regret J(S6) - J(S8) = 0.130 [0.097, 0.169] on the 29 test 
 
 Dwell efficiency and top-3 band dwell share: S0 0.65 / 0.147, S4 0.60 / 0.526, S6 19.33 / 0.650, S7 0.68 / 0.107, S8 0.88 / 0.281 (`results/d1_summary.json`, `results/d1_association_gap.csv`).
 
+### Diagnostic v2: post-hoc follow-up
+
+Added on branch `diagnostic-v2` (protocol [`docs/diagnostic_v2_protocol.md`](docs/diagnostic_v2_protocol.md), committed before the runs; full write-up [`docs/diagnostic_v2_report.md`](docs/diagnostic_v2_report.md); outputs in `results/diagnostic_v2/` and `results/dense_sanity/`). It is exploratory and **changes no locked verdict**: K2 stays met, K1 stays not met, and the pre-registration, amendment, frozen Rung 1 artifact and existing results are untouched.
+
+**1. Why Rung 1 failed E5.** Development seeds 1000-1011, pooled Pi-hat / Brier / AUROC, pure-probe windows (premise: Pi-hat >= 2).
+
+| cell | raw Rung 0 | Rung 1 (frozen) | Rung 1 on dense history | phase-locked | clairvoyant Pi |
+|---|---|---|---|---|---|
+| duty 0.5, jitter 0 | 1.17 / .0427 / .710 | 1.24 / .0594 / .708 | 15.5 / .0214 / .978 | 1.77 / .0405 / .812 | 18.64 |
+| duty 0.5, jitter 0.1 | 1.12 / .0457 / .713 | 1.25 / .0609 / .714 | 8.0 / .0418 / .937 | 2.12 / .0452 / .818 | 17.50 |
+| duty 1, jitter 0 | 0.87 / .0542 / .666 | 1.25 / .0719 / .704 | 14.4 / .0168 / .994 | 2.44 / .0492 / .827 | 14.46 |
+| duty 1, jitter 0.1 | 0.84 / .0551 / .642 | 1.18 / .0746 / .682 | 9.3 / .0410 / .970 | 2.20 / .0526 / .825 | 14.48 |
+
+The bottleneck is observation sparsity, not model capacity: the same Rung 1 fed every true pulse of the band (an oracle bound, not a causal policy) reaches Pi-hat 8-15. The isotonic map, fitted at a TSRD hit rate of about 0.18 and applied at about 0.05, worsens Brier. A causal phase-locked period estimator clears Pi-hat >= 2 in 3 of 4 cells (2.12-2.44) and misses duty 0.5 / jitter 0 (1.77); it stays far below the clairvoyant 14-19.
+
+**2. Calibrator sensitivity.** All seven calibrators (frozen, `loco_w250/500/1000`, `lodo_D1/D2/D3`) are equally good calibrators (Brier .1009-.1015), yet S8 - S0 on the primary cell ranges from -0.036 (frozen) to -0.003 (`loco_w500`). The sensitivity comes from the shape of the isotonic map (plateau height), not from calibration quality. This is a sensitivity observation, not a new headline.
+
+**3. Dense scenes (> 30 MiB).** 182 of the 250 test captures exceed 30 MiB (30.1-221.2 MiB). Five stratified scenes (41-154 MiB, 1.2-4.5 M pulses) were run with S0, S5c and the locked S8 v2, no retuning: S8 - S0 averages -0.004 with mixed signs, pure-probe Pi-hat is 1.04-1.09, and each run takes at most 11 s and 0.5 GiB. Dense scenes do not behave differently in kind; with n = 5 this is a sanity check, not inference.
+
+![Diagnostic v2: forecaster capability diagnosis on E5 combs](results/diagnostic_v2/fig_forecaster_diagnosis.png)
+*Fig. D2a: forecaster diagnosis ([PDF](results/diagnostic_v2/fig_forecaster_diagnosis.pdf)).*
+
+![Diagnostic v2: calibrator sensitivity](results/diagnostic_v2/fig_calibrator_sensitivity.png)
+*Fig. D2b: calibrator sensitivity ([PDF](results/diagnostic_v2/fig_calibrator_sensitivity.pdf)).*
+
+Disclosures: post-hoc; E5 diagnostics use development seeds only; the calibrator comparison reuses the 29 E1 test scenes; the dense scenes were not in the pre-registered sample; the phase-locked estimator was run twice (a peak-selection bug was fixed after run 1, with Pi-hat unchanged to two decimals); a 0.2 ms period grid was used instead of the protocol's 1 ms. Reproduce with `python -m radar_replay.diag_v2 --forecaster`, `--calibrators`, `--dense-download` and `--dense --allow-test`.
+
 ### Figures
 
 Regenerated from `results/*.json` by `python reproduce_all.py --regenerate-figures` (PDF and 300-DPI PNG in `figures/`, no raw data needed). Every number is traced in [`results/paper_numbers.md`](results/paper_numbers.md); corrections to earlier statements are in [`docs/errata.md`](docs/errata.md).
@@ -386,11 +414,11 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 
 ## Limitations and Disclosures
 
-- **Small scenes only.** Development and test scenes are capped at 30 MiB per file (68 of the test files qualified). Results may not carry over to larger scenes.
+- **Small scenes only.** Development and test scenes are capped at 30 MiB per file (68 of the test files qualified). A 5-scene check on 41-154 MiB scenes (Diagnostic v2) showed no different behaviour, but it is a sanity check, not part of the pre-registered sample.
 - **Paper-defined design axes.** TSRD ships one receiver configuration (500 MHz bands, a fixed dwell list, no retune field). The 250 and 1000 MHz channelizations, the dwell sets D2 and D3, and the retune cost rho are modelling choices defined in the pre-registration.
 - **Formalizations are mine.** The text of Theorems 1-3, the E2 conditions, the definition of the low-duty tail, and several metric definitions were written into the protocols by the implementer and should be checked against the paper. Theorem 2 clause (c) fails (Spearman 0.416 against a 0.5 threshold) and the raw IPW effective sample size is only about 2-5% of the windows; both are recorded in [`docs/errata.md`](docs/errata.md).
 - **Rung 1 predictability limitation.** The locked forecaster has a predictability index of about 1 on TSRD and about 1.3 on the synthetic periodic worlds of E5, so it does not detect timing structure even where it exists. The clairvoyant arm in E5 is a diagnostic, not S8.
-- **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). S8 is sensitive to the data its isotonic map was fit on.
+- **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). Diagnostic v2 shows this is not about calibration quality (all calibrators have Brier .1009-.1015) but about the shape of the isotonic map.
 - **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes, and E1, E3, E4 and E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.
 - **S7 is not a bound.** It is an association-oracle diagnostic, not a proven upper bound.
 - **Raw data excluded.** No `.h5` capture, cache or model binary is tracked; the Rung 2 tree and logged windows live under the ignored `data/` directory. How to obtain the gated captures is in [`data/tsrd_raw/README.md`](data/tsrd_raw/README.md).
@@ -399,7 +427,7 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 ### Threats to Validity
 
 - **Sample size.** The held-out evidence is 29 non-empty test scenes (30 sampled; `config_162` is empty), so confidence intervals are wide: the K2 interval, [-0.071, -0.005], is close to zero at its upper end and the Holm-adjusted p-value for S8 versus S0 is 0.128.
-- **Scene size.** Scenes are capped at 30 MiB per file, so they are small (median 15 emitters per development scene). The result is not shown to hold for larger, denser scenes.
+- **Scene size.** Scenes are capped at 30 MiB per file, so they are small (median 15 emitters per development scene). A 5-scene post-hoc check on larger scenes (Diagnostic v2) found no S8 gain, but it is too small for inference.
 - **Single receiver.** Every headline run uses K = 1, the TSRD native configuration. K = 2 is implemented and unit-tested but not evaluated.
 - **World change from Gate 1.** Scan files cannot be replayed on stare files (0 of 17,618 pulses matched), so the evaluation uses a stare-only world and S0 is the native schedule replayed on it, not the original scan data.
 - **Theorem 2 clause (c).** The clause that the IPW bootstrap SD tracks 1/sqrt(ESS) fails: Spearman 0.416 against a 0.50 threshold chosen by the implementer. Theorem 2 as formalized therefore fails, and the raw IPW estimate is treated as a diagnostic (`docs/errata.md`).
@@ -409,8 +437,8 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 
 S8, its forecaster and the amendment are locked, so any of the following would need a new pre-registered amendment and a fresh run.
 
-- **A forecaster class that reaches Pi-hat >= 2 on the E5 periodic combs** under the locked uniform-probe measurement. Rung 1 reaches only 1.27-1.36 there, so Theorem 3 part A is untestable today; a forecaster that clears the premise would make the timing-gain claim testable.
-- **Dense scenes above 30 MiB.** If predictable timing structure appears only in scenes the cap excludes, S8 could behave differently there.
+- **A forecaster class that reaches Pi-hat >= 2 on the E5 periodic combs** under the locked uniform-probe measurement. Rung 1 reaches only 1.27-1.36 there, so Theorem 3 part A is untestable today. Diagnostic v2 found a causal phase-locked estimator reaches 2.12-2.44 in 3 of 4 comb cells, so a candidate exists; it would need a new pre-registered amendment and fresh run.
+- **Dense scenes above 30 MiB.** A 5-scene post-hoc check found no S8 gain (mean -0.004), so this is unlikely but not excluded by a pre-registered test.
 - **A K = 2 evaluation or other retune regimes**, where the primary cell is no longer the binding setting. For reference, in the swept range S8 never crosses S0 (E3); it passes S5c only above rho* of about 0.072 s.
 
 ---
@@ -424,6 +452,7 @@ S8, its forecaster and the amendment are locked, so any of the following would n
 | 3 | Intercept logger and epsilon-probes, forecaster ladder, S8, validation fix, amendment 001 | Complete |
 | 4 | E1 (held-out headline), E2, E3, E4, E5, D1 | Complete |
 | 5 | Figures, `results/paper_numbers.md`, `docs/errata.md`, `reproduce_all.py`, negative-result regression test | Complete |
+| D2 | Diagnostic v2: forecaster capability, calibrator sensitivity, dense-scene sanity check (post-hoc, branch `diagnostic-v2`) | Complete |
 
 ---
 
@@ -431,4 +460,4 @@ S8, its forecaster and the amendment are locked, so any of the following would n
 
 - **Dataset:** Turing Synthetic Radar Dataset (TSRD), Hugging Face dataset `alan-turing-institute/turing-synthetic-radar-dataset`, version v1.4.1, pinned at revision `112dd8866f5dff5b015438c26227f7fe152e54d1`. License per its Hugging Face metadata: apache-2.0.
 - **Libraries:** NumPy 2.2.6, h5py 3.16.0, SciPy 1.16.1, scikit-learn 1.7.1, huggingface_hub 1.33.0, pytest 9.2.0 (`requirements.txt`).
-- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`docs/errata.md`](docs/errata.md), [`results/paper_numbers.md`](results/paper_numbers.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).
+- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`docs/errata.md`](docs/errata.md), [`docs/diagnostic_v2_protocol.md`](docs/diagnostic_v2_protocol.md), [`docs/diagnostic_v2_report.md`](docs/diagnostic_v2_report.md), [`results/paper_numbers.md`](results/paper_numbers.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).
