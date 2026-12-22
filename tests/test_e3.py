@@ -38,7 +38,8 @@ def test_default_s8_flags_are_the_frozen_s8():
     assert p.rho_aware is True and p.tau_rule is None
 
 
-@pytest.mark.skipif(not os.path.exists("results/phase3b.json") or not os.path.exists("data/splits/scene_split.json"),
+@pytest.mark.skipif(not os.path.exists("results/phase3b.json") or not os.path.exists("data/splits/scene_split.json")
+                    or not os.path.exists("data/tsrd_raw/scan/train_scan/config_1.h5"),
                     reason="needs development results")
 def test_frozen_s8_reproduces_stored_validation_result_after_the_ablation_switches():
     from radar_replay import splits

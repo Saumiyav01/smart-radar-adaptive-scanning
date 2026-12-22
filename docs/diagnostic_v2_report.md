@@ -40,7 +40,9 @@ Findings:
   clairvoyant 14-19 and the dense bound. So a better forecaster can clear the
   premise on combs, but not by much, and not on every cell.
 
-## 2. Calibrator sensitivity (E3 `loco_w500` question)
+## 2. Calibrator sensitivity (E3 `loco_w500` question): exploratory, test scenes, **superseded by section 6**
+
+> The S8 - S0 column below was computed on the 29 E1 test scenes after the E1 and E3 results were known (adaptive analysis). It did **not replicate** on the validation scenes (section 6): the ordering of the calibrators changes, and `loco_w500` is the worst there, not the best. Read this section as an exploratory observation only.
 
 Evaluation windows: 18,713 windows from the 10 validation scenes (base rate 0.176),
 no test scenes used for calibration. S8-S0 is the E1 primary-cell paired difference on
@@ -122,3 +124,73 @@ Paired differences vs S0 over the five scenes: S5c +0.007 (per scene +0.015, -0.
 * Dense-history model (c) uses ground-truth pulses and is an upper bound only.
 * The dense-scene Pi-hat is from a pure-probe run per scene; all other numbers use
   the locked configuration, with no retuning.
+
+## 6. Follow-up (second round): clean validation-fold calibrator analysis
+
+Declared in `docs/k2_and_validation_protocol.md` (part B) before the run. The same seven calibrators, locked S8 v2 otherwise unchanged, on the **10 validation scenes** (none was used to fit any calibrator), S0 on the same scenes, 10,000-resample paired bootstrap over scenes. Files: `results/diagnostic_v2/calibrator_sensitivity_validation.{csv,json}`. Mean J(S0) = 0.912. No test scene is opened.
+
+| calibrator | mean J(S8) | S8 - S0 [95 % CI] | scenes S8 > S0 | Brier | ECE |
+|---|---|---|---|---|---|
+| frozen_rung1 | 0.904 | -0.008 [-0.039, +0.036] | 2/10 | .1011 | .0099 |
+| loco_w250 | 0.913 | +0.001 [-0.036, +0.046] | 3/10 | .1010 | .0219 |
+| loco_w500 | 0.877 | -0.035 [-0.066, -0.001] | 1/10 | .1009 | .0162 |
+| loco_w1000 | 0.887 | -0.025 [-0.063, +0.027] | 1/10 | .1011 | .0144 |
+| lodo_D1 | 0.908 | -0.004 [-0.040, +0.049] | 1/10 | .1015 | .0177 |
+| lodo_D2 | 0.885 | -0.027 [-0.054, +0.008] | 2/10 | .1012 | .0089 |
+| lodo_D3 | 0.889 | -0.024 [-0.057, +0.011] | 2/10 | .1014 | .0132 |
+
+* **The test-scene result does not replicate.** On test scenes `loco_w500` was the best (-0.003) and the frozen map the worst (-0.036). On validation scenes `loco_w500` is the worst (-0.035) and the frozen map is near parity (-0.008). The calibrator ranking is not stable between scene sets, so it is scene-sample noise, not a property of a calibrator. **The statement in section 2 and in the first version of this report that `loco_w500` "brings S8 to parity" should be dropped.**
+* No calibrator makes S8 beat S0 on either scene set (no interval is above 0, and S8 beats S0 on only 1-3 of 10 scenes for every calibrator).
+* The frozen calibrator's near-parity here is partly selection: S8's `eta` and `nu` were chosen on these 10 scenes with the frozen map in place, which favours it and no other calibrator.
+* Brier and ECE remain essentially identical across calibrators (Brier .1009-.1015); calibration quality does not separate them.
+
+## 7. Follow-up (second round): dense scenes, n = 20 (`docs/dense_amendment.md`)
+
+Declared and committed (`2762cba`) before any of the 20 files was downloaded. 20 `test_stare` scenes above 30 MiB, 5 per size stratum, `default_rng(20260101)`, excluding the five sanity-check scenes; 33-200 MiB (the pool's largest file, 221 MiB, was not drawn), 2,071 MiB downloaded. S0, S5c, locked S8 v2, zero retuning, primary cell. 10,000-resample percentile bootstrap over scenes. Files: `results/dense_eval/` (`dense_headline.csv`, `dense_summary.json`, `dense_table.md` per scene, `manifest.json` with SHA-256).
+
+| | S0 | S5c | S8 v2 |
+|---|---|---|---|
+| J | 0.907 [0.898, 0.916] | 0.915 [0.904, 0.925] | 0.892 [0.876, 0.906] |
+| POI | 0.916 [0.902, 0.930] | 0.931 [0.915, 0.947] | 0.924 [0.906, 0.942] |
+| mean TTFI, s | 2.79 [2.53, 3.07] | 2.56 [2.26, 2.89] | 3.24 [2.81, 3.71] |
+| run time (policy only), s | 0.17 | 2.68 | 2.27 |
+| peak RSS, MiB | 363 [313, 416] | 360 [312, 410] | 362 [314, 412] |
+
+Scene properties (mean [95 % CI]): 60.8 emitters [50.6, 70.9], pulse density 101,548 / s [80,408, 123,719]; the longest single run (process wall time including load) was 11.8 s and the largest peak RSS 595 MiB.
+
+| paired difference | mean [95 % CI] | raw bootstrap p | scenes > 0 |
+|---|---|---|---|
+| J: S8 - S0 | **-0.015 [-0.030, +0.001]** | 0.058 | 5 / 20 |
+| POI: S8 - S0 | +0.008 [-0.006, +0.022] | 0.262 | 6 / 20 |
+| TTFI: S8 - S0 (s) | +0.45 [-0.01, +0.89] | 0.058 | 15 / 20 worse |
+| J: S5c - S0 | +0.008 [-0.000, +0.016] | 0.052 | 12 / 20 |
+
+* **Pi-hat (Rung 1, pure probe) is 1.065 [1.057, 1.076]; 0 of 20 scenes reach 2** (maximum 1.13). Dense scenes do not give Rung 1 usable timing structure.
+* **The pre-registered K2 rule, applied to the dense sample, is met** (lower bound -0.030 is not above 0): S8 is not shown to beat S0. The point estimate (-0.015) is smaller in magnitude than in E1 (-0.036) and its interval just includes 0, so the data are compatible with S8 being slightly worse or equal, and not with a gain.
+* The five-scene sanity check (mean -0.004) is consistent with this; this n = 20 result supersedes it. Dense scenes do not behave differently from the small scenes in kind: S0 already reaches J 0.91, and S8 does not improve on it.
+* Cost is not an obstacle: policy run <= 3 s and peak RSS <= 0.6 GiB on scenes up to 200 MiB.
+
+## 8. Follow-up (second round): K = 2 dual-channel evaluation (`docs/k2_and_validation_protocol.md`, part A)
+
+15 of the 29 E1 test scenes (`default_rng(20260102)`; test-scene reuse, secondary analysis). The K = 1 numbers are recomputed in the same run and reproduce E1 exactly (max |dJ| = 0). `results/k2_eval/` (`k2_scenes.csv`, `k2_summary.json`, `k2_table.md`).
+
+| policy | J, K = 1 | J, K = 2 | K2 - K1 [95 % CI] | POI | TTFI, s |
+|---|---|---|---|---|---|
+| S0 | 0.906 [0.874, 0.935] | 0.963 [0.951, 0.974] | +0.057 [+0.035, +0.082] | 0.921 -> 0.979 | 2.81 -> 1.10 |
+| S5c | 0.890 [0.849, 0.924] | 0.933 [0.904, 0.956] | +0.042 [+0.017, +0.069] | 0.892 -> 0.955 | 3.29 -> 2.02 |
+| S8 v2 | 0.837 [0.769, 0.895] | 0.895 [0.832, 0.942] | +0.057 [+0.006, +0.117] | 0.870 -> 0.891 | 4.88 -> 3.16 |
+
+| contrast (J) | K = 1 | K = 2 |
+|---|---|---|
+| S5c - S0 | -0.016 [-0.064, +0.018] | -0.031 [-0.058, -0.009] |
+| S8 - S0 | -0.069 [-0.132, -0.017] | -0.069 [-0.130, -0.026] |
+
+* A second receiver helps every policy by about 0.04-0.06 J, but **S8 does not gain relative to S0** (-0.069 at both K): the K2 rule is met at K = 1 and at K = 2 on this subset.
+* On this 15-scene subset S8 - S0 at K = 1 is -0.069, larger than the -0.036 on all 29 scenes; the subset is not representative in that respect, and intervals are wide.
+* The K = 2 adaptations of S0 (band order rotated by half a cycle on the second receiver) and S5c (one shared policy) are my own definitions, declared before the run but not pre-registered; the native S0 schedule is a strong K = 2 baseline because it simply covers the band twice as fast. Frozen S8 handles K = 2 through its existing coverage discount.
+
+## 9. Follow-up (second round): statistics and hygiene
+* `results/stat_reconciliation.md` reconciles E1's dJ = -0.036, percentile bootstrap 95 % CI [-0.071, -0.005], raw p = 0.015 and Holm-adjusted p = 0.128 and separates the CI-based K2 rule from the familywise-adjusted inference.
+* `docs/diagnostic_v2_protocol.md` has a dated addendum on the phase-locked estimator re-run and the 0.2 ms vs 1 ms period grid.
+* `.github/workflows/ci.yml` runs `pytest -q` and `python reproduce_all.py --check-hashes` on every push. The raw TSRD captures are gated, so in CI the five tests that need them skip (they are marked `skipif`); locally all tests run. `legacy/radar_scheduling.ipynb` holds the early non-causal prototype (`legacy/README.md`).
+* `psutil==7.2.2` was added to `requirements.txt` (used for the peak-memory measurement).

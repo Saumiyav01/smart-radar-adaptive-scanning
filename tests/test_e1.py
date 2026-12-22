@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pytest
 
@@ -57,6 +59,7 @@ def test_empty_scenes_are_dropped_and_named():
     assert [r["scene"] for r in keep] == ["a.h5", "c.h5"] and empty == ["b.h5"]
 
 
+@pytest.mark.skipif(not os.path.exists("data/tsrd_raw/scan/train_scan/config_1.h5"), reason="TSRD native scan file (gated data) absent")
 def test_scene_job_handles_an_empty_capture(tmp_path):
     import h5py
     p = tmp_path / "empty.h5"

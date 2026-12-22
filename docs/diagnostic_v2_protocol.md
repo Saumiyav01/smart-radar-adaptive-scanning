@@ -30,3 +30,13 @@ Dense scenes are not in the pre-registered sample, so these numbers are explorat
 
 ## 4. Reporting
 `docs/diagnostic_v2_report.md` states what broke in Rung 1, whether dense scenes behave differently, and whether a phase-locked forecaster reaches Pi-hat >= 2, whatever the data show.
+
+---
+
+## Addendum, 2026-12-22: deviations and a re-run that were not in the original text above
+This section was added after the diagnostics were run. The sections above are unchanged and were committed (`2b8aa73`) before any diagnostic ran; this addendum records, in dated form, what then differed from them.
+
+1. **Phase-locked estimator bug fix and re-run (part 1, model d).** The first run of the estimator selected the period at a shoulder of the largest-period Rayleigh peak instead of its top. A unit test (`test_phase_locked_flags_windows_that_hold_a_predicted_tick`, expected period 0.400 s, got 0.4013 s) exposed it, because the estimate fell outside the +-0.5 ms refinement window. The fix groups contiguous near-tie grid points (`R >= R.max() - 0.02`) into runs, takes the arg-max of R inside the last (largest-period) run, then refines. Part 1 was re-run in full on the same development seeds 1000-1011. Result of the re-run against the first run: pooled Pi-hat of model (d) unchanged to two decimals (1.77 / 2.12 / 2.44 / 2.20 for duty/jitter cells 0.5/0, 0.5/0.1, 1/0, 1/0.1); Brier of (d) changed from .0406 to .0405 and from .0500 to .0492 in the first two cells. Models (a), (b), (c) do not use the estimator and were unaffected. The re-run, not the first run, is reported. The first-run values were kept (`forecaster_diagnosis_run1.json` was written to a scratch directory and is not in the repository).
+2. **Period grid deviation.** Section 1(d) above specifies a 1 ms grid over [0.1, 1.0] s. The implementation uses a 0.2 ms grid (`numpy.arange(0.1, 1.0, 0.0002)`) followed by a +-0.5 ms refinement on 101 points. The finer grid was needed to resolve periods of a few hundred milliseconds to better than the tick-jitter scale; it can only make the period estimate more accurate than the protocol's grid, and it was not tuned against Pi-hat. This is a deviation from the declared text.
+3. **Calibrator comparison (part 2) re-done on validation scenes.** The S8 - S0 column of `calibrator_sensitivity.*` was computed on the 29 E1 test scenes after the E1 and E3 results were known, so it is adaptive. It is retained and relabeled exploratory. The clean version is defined in `docs/k2_and_validation_protocol.md` part B and written to `calibrator_sensitivity_validation.*`.
+4. **Dense scenes (part 3).** The 5-scene check above is superseded by the declared n = 20 evaluation in `docs/dense_amendment.md`; the 5 scenes are excluded from that draw.

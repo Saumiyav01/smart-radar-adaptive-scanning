@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pytest
 
@@ -63,6 +65,7 @@ def test_reliability_bins_partition_the_windows():
     assert sum(b["n"] for b in r) == 500 and len(r) == 10
 
 
+@pytest.mark.skipif(not os.path.exists("data/tsrd_raw/scan/train_scan/config_1.h5"), reason="TSRD native scan file (gated data) absent")
 def test_key_diagnostic_finding_holds_on_one_development_world():
     r = D.forecaster_job((0.5, 0.0, 1000))
     pw = r["per_world"]
