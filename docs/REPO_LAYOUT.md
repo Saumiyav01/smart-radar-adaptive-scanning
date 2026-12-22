@@ -2,7 +2,7 @@
 
 | Path | Purpose |
 |------|---------|
-| `radar_scheduling.ipynb` | Main notebook: GRU timing model, Bayesian tracking, Thompson Sampling |
+| `legacy/radar_scheduling.ipynb` | Early non-causal prototype notebook: GRU timing model, Bayesian tracking, Thompson Sampling |
 | `src/radar_replay/actions.py` | Receiver action space `a = (b, s, tau)` and retune cost `rho(b, b')` |
 | `src/radar_replay/world.py` | Full-capture (stare) TSRD world; ground truth never exposed to a policy |
 | `src/radar_replay/env.py` | Closed-loop replay environment with strict intercept-only visibility |

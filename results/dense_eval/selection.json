@@ -1,0 +1,157 @@
+{
+ "revision": "112dd8866f5dff5b015438c26227f7fe152e54d1",
+ "seed": 20260101,
+ "pool_above_30MiB": 182,
+ "pool_after_exclusions": 177,
+ "excluded": [
+  "config_64.h5",
+  "config_248.h5",
+  "config_156.h5",
+  "config_229.h5",
+  "config_107.h5"
+ ],
+ "strata_MiB": [
+  [
+   30,
+   60
+  ],
+  [
+   60,
+   100
+  ],
+  [
+   100,
+   140
+  ],
+  [
+   140,
+   225
+  ]
+ ],
+ "per_stratum": 5,
+ "total_mib": 2070.644033432007,
+ "budget_mib": 3072,
+ "within_budget": true,
+ "scenes": [
+  {
+   "file": "stare/test_stare/config_115.h5",
+   "bytes": 43886327,
+   "mib": 41.85326290130615,
+   "stratum": "(30,60] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_148.h5",
+   "bytes": 44592912,
+   "mib": 42.52711486816406,
+   "stratum": "(30,60] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_20.h5",
+   "bytes": 53362278,
+   "mib": 50.89023399353027,
+   "stratum": "(30,60] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_232.h5",
+   "bytes": 34189692,
+   "mib": 32.605831146240234,
+   "stratum": "(30,60] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_39.h5",
+   "bytes": 60424223,
+   "mib": 57.62502956390381,
+   "stratum": "(30,60] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_1.h5",
+   "bytes": 86517193,
+   "mib": 82.5092248916626,
+   "stratum": "(60,100] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_117.h5",
+   "bytes": 97383587,
+   "mib": 92.87222576141357,
+   "stratum": "(60,100] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_146.h5",
+   "bytes": 67038035,
+   "mib": 63.93245220184326,
+   "stratum": "(60,100] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_45.h5",
+   "bytes": 73631136,
+   "mib": 70.22012329101562,
+   "stratum": "(60,100] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_74.h5",
+   "bytes": 66960311,
+   "mib": 63.8583288192749,
+   "stratum": "(60,100] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_118.h5",
+   "bytes": 145877005,
+   "mib": 139.1191530227661,
+   "stratum": "(100,140] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_150.h5",
+   "bytes": 107093402,
+   "mib": 102.13222694396973,
+   "stratum": "(100,140] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_35.h5",
+   "bytes": 116843316,
+   "mib": 111.43046951293945,
+   "stratum": "(100,140] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_46.h5",
+   "bytes": 135571406,
+   "mib": 129.29096794128418,
+   "stratum": "(100,140] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_60.h5",
+   "bytes": 128429289,
+   "mib": 122.47971439361572,
+   "stratum": "(100,140] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_158.h5",
+   "bytes": 209809552,
+   "mib": 200.08998107910156,
+   "stratum": "(140,225] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_217.h5",
+   "bytes": 163301823,
+   "mib": 155.73675441741943,
+   "stratum": "(140,225] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_224.h5",
+   "bytes": 194059193,
+   "mib": 185.06926822662354,
+   "stratum": "(140,225] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_235.h5",
+   "bytes": 193378018,
+   "mib": 184.4196491241455,
+   "stratum": "(140,225] MiB"
+  },
+  {
+   "file": "stare/test_stare/config_27.h5",
+   "bytes": 148878940,
+   "mib": 141.9820213317871,
+   "stratum": "(140,225] MiB"
+  }
+ ]
+}

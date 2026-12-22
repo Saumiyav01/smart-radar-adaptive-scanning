@@ -25,6 +25,7 @@
   <a href="#software-and-implementation">Software</a> &nbsp;|&nbsp;
   <a href="#features-and-capabilities">Features</a> &nbsp;|&nbsp;
   <a href="#results-and-verification">Results</a> &nbsp;|&nbsp;
+  <a href="#diagnostic-v2-post-hoc-follow-up">Diagnostic v2</a> &nbsp;|&nbsp;
   <a href="#figures">Figures</a> &nbsp;|&nbsp;
   <a href="#installation-and-quick-start">Quick Start</a> &nbsp;|&nbsp;
   <a href="#technical-challenges-and-engineering-decisions">Decisions</a> &nbsp;|&nbsp;
@@ -136,7 +137,7 @@ smart-radar-adaptive-scanning/
 |-- pytest.ini                  pythonpath = src
 |-- .gitattributes              byte-exact (-text) locked files
 |-- .gitignore                  data/* ignored except data/splits/
-|-- radar_scheduling.ipynb      legacy prototype (see Technical Challenges)
+|-- legacy/radar_scheduling.ipynb  early non-causal prototype (see legacy/README.md)
 |-- src/radar_replay/
 |   |-- world.py                StareWorld: PDW stream, private labels
 |   |-- actions.py              Action, Channelization (250/500/1000 MHz), RetuneCost
@@ -320,6 +321,37 @@ Decomposition of the regret J(S6) - J(S8) = 0.130 [0.097, 0.169] on the 29 test 
 
 Dwell efficiency and top-3 band dwell share: S0 0.65 / 0.147, S4 0.60 / 0.526, S6 19.33 / 0.650, S7 0.68 / 0.107, S8 0.88 / 0.281 (`results/d1_summary.json`, `results/d1_association_gap.csv`).
 
+### Diagnostic v2: post-hoc follow-up
+
+Added on branch `diagnostic-v2` (protocol [`docs/diagnostic_v2_protocol.md`](docs/diagnostic_v2_protocol.md), committed before the runs; full write-up [`docs/diagnostic_v2_report.md`](docs/diagnostic_v2_report.md); outputs in `results/diagnostic_v2/`, `results/dense_sanity/`, `results/dense_eval/`, `results/k2_eval/`). It is exploratory and **changes no locked verdict**: K2 stays met, K1 stays not met, and the pre-registration, amendment, frozen Rung 1 artifact and existing results are untouched. A second round added the n = 20 dense evaluation, K = 2, the validation-fold calibrator analysis and CI.
+
+**1. Why Rung 1 failed E5.** Development seeds 1000-1011, pooled Pi-hat / Brier / AUROC, pure-probe windows (premise: Pi-hat >= 2).
+
+| cell | raw Rung 0 | Rung 1 (frozen) | Rung 1 on dense history | phase-locked | clairvoyant Pi |
+|---|---|---|---|---|---|
+| duty 0.5, jitter 0 | 1.17 / .0427 / .710 | 1.24 / .0594 / .708 | 15.5 / .0214 / .978 | 1.77 / .0405 / .812 | 18.64 |
+| duty 0.5, jitter 0.1 | 1.12 / .0457 / .713 | 1.25 / .0609 / .714 | 8.0 / .0418 / .937 | 2.12 / .0452 / .818 | 17.50 |
+| duty 1, jitter 0 | 0.87 / .0542 / .666 | 1.25 / .0719 / .704 | 14.4 / .0168 / .994 | 2.44 / .0492 / .827 | 14.46 |
+| duty 1, jitter 0.1 | 0.84 / .0551 / .642 | 1.18 / .0746 / .682 | 9.3 / .0410 / .970 | 2.20 / .0526 / .825 | 14.48 |
+
+The bottleneck is observation sparsity, not model capacity: the same Rung 1 fed every true pulse of the band (an oracle bound, not a causal policy) reaches Pi-hat 8-15. The isotonic map, fitted at a TSRD hit rate of about 0.18 and applied at about 0.05, worsens Brier. A causal phase-locked period estimator clears Pi-hat >= 2 in 3 of 4 cells (2.12-2.44) and misses duty 0.5 / jitter 0 (1.77); it stays far below the clairvoyant 14-19.
+
+**2. Calibrator sensitivity.** All seven calibrators (frozen, `loco_w250/500/1000`, `lodo_D1/D2/D3`) are equally good calibrators (Brier .1009-.1015). The first version of this analysis, on the 29 test scenes, suggested that `loco_w500` brings S8 to parity with S0 (-0.003 versus -0.036 for the frozen map); that was adaptive (test scenes, after the result was known) and **did not replicate** in the clean version on the 10 validation scenes, where S8 - S0 is -0.008 [-0.039, +0.036] (frozen), +0.001 (`loco_w250`) and -0.035 [-0.066, -0.001] (`loco_w500`, now the worst). The calibrator ranking is scene-sample noise; no calibrator makes S8 beat S0 on either scene set.
+
+**3. Dense scenes (> 30 MiB), n = 20.** Declared in [`docs/dense_amendment.md`](docs/dense_amendment.md) before download: 20 `test_stare` scenes above 30 MiB (33-200 MiB, 5 per size stratum, 2.1 GB), S0 / S5c / locked S8 v2, no retuning (`results/dense_eval/`). S8 - S0 on J is **-0.015 [-0.030, +0.001]** (J: S0 0.907, S5c 0.915, S8 0.892), so the pre-registered K2 rule is met on dense scenes as well; Rung 1 Pi-hat is 1.065 [1.057, 1.076] with 0 of 20 scenes reaching 2. Policy runs take at most 3 s and 0.6 GiB.
+
+**4. K = 2 dual-channel receiver** (15 of the E1 test scenes, secondary, `results/k2_eval/`; my own S0 and S5c K = 2 adaptations, declared in [`docs/k2_and_validation_protocol.md`](docs/k2_and_validation_protocol.md)). A second receiver adds 0.04-0.06 J to every policy, but S8 - S0 stays at -0.069 for both K = 1 [-0.132, -0.017] and K = 2 [-0.130, -0.026]; S8 does not gain relative to the native schedule.
+
+**5. Statistics.** [`results/stat_reconciliation.md`](results/stat_reconciliation.md) reconciles dJ = -0.036, the percentile bootstrap CI [-0.071, -0.005], raw p = 0.015 and Holm-adjusted p = 0.128: the K2 rule is a one-sided CI condition about superiority, the Holm p is familywise inference about a difference; together they show no evidence of a gain and a loss that is suggestive but not familywise-significant.
+
+![Diagnostic v2: forecaster capability diagnosis on E5 combs](results/diagnostic_v2/fig_forecaster_diagnosis.png)
+*Fig. D2a: forecaster diagnosis ([PDF](results/diagnostic_v2/fig_forecaster_diagnosis.pdf)).*
+
+![Diagnostic v2: calibrator sensitivity](results/diagnostic_v2/fig_calibrator_sensitivity.png)
+*Fig. D2b: calibrator sensitivity ([PDF](results/diagnostic_v2/fig_calibrator_sensitivity.pdf)).*
+
+Disclosures: post-hoc; E5 diagnostics use development seeds only; the calibrator comparison reuses the 29 E1 test scenes; the dense scenes are outside the pre-registered sample (their selection was declared before download); the phase-locked estimator was run twice (a peak-selection bug was fixed after run 1, with Pi-hat unchanged to two decimals); a 0.2 ms period grid was used instead of the protocol's 1 ms. Reproduce with `python -m radar_replay.diag_v2 --forecaster`, `--calibrators`; `python -m radar_replay.val_calibrators`; `python -m radar_replay.dense_eval --select/--download/--run --allow-test`; `python -m radar_replay.k2_eval --allow-test`.
+
 ### Figures
 
 Regenerated from `results/*.json` by `python reproduce_all.py --regenerate-figures` (PDF and 300-DPI PNG in `figures/`, no raw data needed). Every number is traced in [`results/paper_numbers.md`](results/paper_numbers.md); corrections to earlier statements are in [`docs/errata.md`](docs/errata.md).
@@ -380,17 +412,17 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 | **Raw IPW index is unstable** (200-500 against a reference near 10 at 2-5% probing) | The pooled probe-only estimator was locked as primary; raw IPW is logged as a variance diagnostic. |
 | **SHA-256 locks must be byte-exact** (`core.autocrlf` rewrites line endings) | `.gitattributes` marks the locked files `-text`; hashes are computed on the committed blob and the working file, and both must match. |
 | **Empty test scene `config_162`** (0 pulses, 0 emitters) crashed the first E1 aggregation | The rule (named, excluded from scene-level statistics) was written into the protocol addendum before the rerun; the partial output was deleted unread. |
-| **Legacy notebook is not causal** | `radar_scheduling.ipynb` groups pulses by true emitter label and draws hits from hand-set probabilities (`results/p0_metadata_audit.md`, section 4b). It is kept for history and is not used by any result here. |
+| **Legacy notebook is not causal** | `legacy/radar_scheduling.ipynb` groups pulses by true emitter label and draws hits from hand-set probabilities (`results/p0_metadata_audit.md`, section 4b). It is kept for history and is not used by any result here. |
 
 ---
 
 ## Limitations and Disclosures
 
-- **Small scenes only.** Development and test scenes are capped at 30 MiB per file (68 of the test files qualified). Results may not carry over to larger scenes.
+- **Small scenes only.** Development and test scenes are capped at 30 MiB per file (68 of the test files qualified). A declared 20-scene evaluation on 33-200 MiB scenes (Diagnostic v2) found no S8 gain (-0.015 [-0.030, +0.001]); it is outside the pre-registered sample.
 - **Paper-defined design axes.** TSRD ships one receiver configuration (500 MHz bands, a fixed dwell list, no retune field). The 250 and 1000 MHz channelizations, the dwell sets D2 and D3, and the retune cost rho are modelling choices defined in the pre-registration.
 - **Formalizations are mine.** The text of Theorems 1-3, the E2 conditions, the definition of the low-duty tail, and several metric definitions were written into the protocols by the implementer and should be checked against the paper. Theorem 2 clause (c) fails (Spearman 0.416 against a 0.5 threshold) and the raw IPW effective sample size is only about 2-5% of the windows; both are recorded in [`docs/errata.md`](docs/errata.md).
 - **Rung 1 predictability limitation.** The locked forecaster has a predictability index of about 1 on TSRD and about 1.3 on the synthetic periodic worlds of E5, so it does not detect timing structure even where it exists. The clairvoyant arm in E5 is a diagnostic, not S8.
-- **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). S8 is sensitive to the data its isotonic map was fit on.
+- **Calibrator dependence.** In E3, calibrators fit on other cells gave S8 results closer to S0 (500 MHz fold -0.003) than the frozen artifact (-0.036). Diagnostic v2 shows it is not about calibration quality (all calibrators have Brier .1009-.1015) and that the E3 pattern does not replicate on validation scenes, so it is best read as scene-sample noise.
 - **Validation was consumed.** S8's staleness and novelty settings were chosen on the 10 validation scenes. E1, E3 and E4 use the same 29 held-out test scenes (so E3 and E4 are secondary analyses); **E2 uses development scenes only** (train and validation, never the test files); **E5 is synthetic** (generated periodic-comb worlds, no TSRD scene), and D1 decomposes the E1 test results.
 - **S7 is not a bound.** It is an association-oracle diagnostic, not a proven upper bound.
 - **Raw data excluded.** No `.h5` capture, cache or model binary is tracked; the Rung 2 tree and logged windows live under the ignored `data/` directory. How to obtain the gated captures is in [`data/tsrd_raw/README.md`](data/tsrd_raw/README.md).
@@ -399,8 +431,8 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 ### Threats to Validity
 
 - **Sample size.** The held-out evidence is 29 non-empty test scenes (30 sampled; `config_162` is empty), so confidence intervals are wide: the K2 interval, [-0.071, -0.005], is close to zero at its upper end and the Holm-adjusted p-value for S8 versus S0 is 0.128.
-- **Scene size.** Scenes are capped at 30 MiB per file, so they are small (median 15 emitters per development scene). The result is not shown to hold for larger, denser scenes.
-- **Single receiver.** Every headline run uses K = 1, the TSRD native configuration. K = 2 is implemented and unit-tested but not evaluated.
+- **Scene size.** Scenes are capped at 30 MiB per file, so they are small (median 15 emitters per development scene). A declared post-hoc 20-scene evaluation on larger scenes (Diagnostic v2) found no S8 gain.
+- **Single receiver.** Every headline run uses K = 1, the TSRD native configuration. K = 2 was evaluated only post hoc, on 15 scenes (Diagnostic v2), with S0 and S5c adaptations of my own.
 - **World change from Gate 1.** Scan files cannot be replayed on stare files (0 of 17,618 pulses matched), so the evaluation uses a stare-only world and S0 is the native schedule replayed on it, not the original scan data.
 - **Theorem 2 clause (c).** The clause that the IPW bootstrap SD tracks 1/sqrt(ESS) fails: Spearman 0.416 against a 0.50 threshold chosen by the implementer. Theorem 2 as formalized therefore fails, and the raw IPW estimate is treated as a diagnostic (`docs/errata.md`).
 - **Reuse of the test scenes.** E1, E3 and E4 (and the D1 decomposition of E1) use the same 29 test scenes, so E3 and E4 are secondary analyses. E2 uses development scenes and E5 uses synthetic worlds, so neither reuses a test scene.
@@ -410,9 +442,9 @@ PYTHONPATH=src python -m radar_replay.e1 --manifest results/e1_test_manifest.jso
 
 S8, its forecaster and the amendment are locked, so any of the following would need a new pre-registered amendment and a fresh run.
 
-- **A forecaster class that reaches Pi-hat >= 2 on the E5 periodic combs** under the locked uniform-probe measurement. Rung 1 reaches only 1.27-1.36 there, so Theorem 3 part A is untestable today; a forecaster that clears the premise would make the timing-gain claim testable.
-- **Dense scenes above 30 MiB.** If predictable timing structure appears only in scenes the cap excludes, S8 could behave differently there.
-- **A K = 2 evaluation or other retune regimes**, where the primary cell is no longer the binding setting. For reference, in the swept range S8 never crosses S0 (E3); it passes S5c only above rho* of about 0.072 s.
+- **A forecaster class that reaches Pi-hat >= 2 on the E5 periodic combs** under the locked uniform-probe measurement. Rung 1 reaches only 1.27-1.36 there, so Theorem 3 part A is untestable today. Diagnostic v2 found a causal phase-locked estimator reaches 2.12-2.44 in 3 of 4 comb cells, so a candidate exists; it would need a new pre-registered amendment and fresh run.
+- **Dense scenes above 30 MiB.** A declared post-hoc 20-scene evaluation found no S8 gain (-0.015 [-0.030, +0.001]), so this is unlikely, but it is not a pre-registered test.
+- **Other retune regimes.** A post-hoc K = 2 check on 15 scenes found S8 - S0 unchanged (-0.069 at K = 1 and K = 2); other regimes, where the primary cell is no longer the binding setting, remain untested. For reference, in the swept range S8 never crosses S0 (E3); it passes S5c only above rho* of about 0.072 s.
 
 ---
 
@@ -425,6 +457,7 @@ S8, its forecaster and the amendment are locked, so any of the following would n
 | 3 | Intercept logger and epsilon-probes, forecaster ladder, S8, validation fix, amendment 001 | Complete |
 | 4 | E1 (held-out headline), E2, E3, E4, E5, D1 | Complete |
 | 5 | Figures, `results/paper_numbers.md`, `docs/errata.md`, `reproduce_all.py`, negative-result regression test | Complete |
+| D2 | Diagnostic v2: forecaster capability, calibrator sensitivity (validation folds), dense n = 20, K = 2, statistical reconciliation, CI (post-hoc, branch `diagnostic-v2`) | Complete |
 
 ---
 
@@ -432,4 +465,4 @@ S8, its forecaster and the amendment are locked, so any of the following would n
 
 - **Dataset:** Turing Synthetic Radar Dataset (TSRD), Hugging Face dataset `alan-turing-institute/turing-synthetic-radar-dataset`, version v1.4.1, pinned at revision `112dd8866f5dff5b015438c26227f7fe152e54d1`. License per its Hugging Face metadata: apache-2.0.
 - **Libraries:** NumPy 2.2.6, h5py 3.16.0, SciPy 1.16.1, scikit-learn 1.7.1, huggingface_hub 1.33.0, pytest 9.2.0 (`requirements.txt`).
-- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`docs/errata.md`](docs/errata.md), [`results/paper_numbers.md`](results/paper_numbers.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).
+- **Protocols and evidence in this repository:** [`docs/preregistration.md`](docs/preregistration.md), [`docs/preregistration_amendment_s8.md`](docs/preregistration_amendment_s8.md), [`docs/e1_protocol.md`](docs/e1_protocol.md), [`docs/e2_protocol.md`](docs/e2_protocol.md), [`docs/e3_protocol.md`](docs/e3_protocol.md), [`docs/e4_protocol.md`](docs/e4_protocol.md), [`docs/e5_d1_protocol.md`](docs/e5_d1_protocol.md), [`docs/errata.md`](docs/errata.md), [`docs/diagnostic_v2_protocol.md`](docs/diagnostic_v2_protocol.md), [`docs/diagnostic_v2_report.md`](docs/diagnostic_v2_report.md), [`results/paper_numbers.md`](results/paper_numbers.md), [`results/p0_report.md`](results/p0_report.md), [`results/phase3_report.md`](results/phase3_report.md), [`results/p0_metadata_audit.md`](results/p0_metadata_audit.md).

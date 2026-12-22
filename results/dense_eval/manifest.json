@@ -1,0 +1,177 @@
+{
+ "revision": "112dd8866f5dff5b015438c26227f7fe152e54d1",
+ "seed": 20260101,
+ "pool_above_30MiB": 182,
+ "pool_after_exclusions": 177,
+ "excluded": [
+  "config_64.h5",
+  "config_248.h5",
+  "config_156.h5",
+  "config_229.h5",
+  "config_107.h5"
+ ],
+ "strata_MiB": [
+  [
+   30,
+   60
+  ],
+  [
+   60,
+   100
+  ],
+  [
+   100,
+   140
+  ],
+  [
+   140,
+   225
+  ]
+ ],
+ "per_stratum": 5,
+ "total_mib": 2070.644033432007,
+ "budget_mib": 3072,
+ "within_budget": true,
+ "scenes": [
+  {
+   "file": "stare/test_stare/config_115.h5",
+   "bytes": 43886327,
+   "mib": 41.85326290130615,
+   "stratum": "(30,60] MiB",
+   "sha256": "3d630331a79d5137222ee681a91c767a8d2ce67b7748df171451d829bb48ba8b"
+  },
+  {
+   "file": "stare/test_stare/config_148.h5",
+   "bytes": 44592912,
+   "mib": 42.52711486816406,
+   "stratum": "(30,60] MiB",
+   "sha256": "7929b084d54d518ea9ef5800ea5ed45a343c504ebe477a785feb28a1d5bc0092"
+  },
+  {
+   "file": "stare/test_stare/config_20.h5",
+   "bytes": 53362278,
+   "mib": 50.89023399353027,
+   "stratum": "(30,60] MiB",
+   "sha256": "ca11025ec13eabad72570e6245ebc76dd5a6137f0c4319e94bd31dfa5d9153ec"
+  },
+  {
+   "file": "stare/test_stare/config_232.h5",
+   "bytes": 34189692,
+   "mib": 32.605831146240234,
+   "stratum": "(30,60] MiB",
+   "sha256": "93f97c5051d778b412e2abe5b9be2740eca819bab5c27b1ee3bb517be7773923"
+  },
+  {
+   "file": "stare/test_stare/config_39.h5",
+   "bytes": 60424223,
+   "mib": 57.62502956390381,
+   "stratum": "(30,60] MiB",
+   "sha256": "92481d5bd932b4285a271dbc16bcd327e45537dec1c25ad79c66d285c662c05b"
+  },
+  {
+   "file": "stare/test_stare/config_1.h5",
+   "bytes": 86517193,
+   "mib": 82.5092248916626,
+   "stratum": "(60,100] MiB",
+   "sha256": "b43187c88a3620211634e877ad72cf836bd633f2620e8092ffccd01c91ff3d85"
+  },
+  {
+   "file": "stare/test_stare/config_117.h5",
+   "bytes": 97383587,
+   "mib": 92.87222576141357,
+   "stratum": "(60,100] MiB",
+   "sha256": "691a62820553dae50a869106a0d1d3fb7f54fe9471b7329b34e50af5306c59e3"
+  },
+  {
+   "file": "stare/test_stare/config_146.h5",
+   "bytes": 67038035,
+   "mib": 63.93245220184326,
+   "stratum": "(60,100] MiB",
+   "sha256": "0e6ef5174aa6abdb04bf198d552e15af48a886033adb711ef5a2a7a37ea744ed"
+  },
+  {
+   "file": "stare/test_stare/config_45.h5",
+   "bytes": 73631136,
+   "mib": 70.22012329101562,
+   "stratum": "(60,100] MiB",
+   "sha256": "3b4f46b1f1b46f3e0c18e752b2b73fd197214aadc3f2d025319725b300f7456d"
+  },
+  {
+   "file": "stare/test_stare/config_74.h5",
+   "bytes": 66960311,
+   "mib": 63.8583288192749,
+   "stratum": "(60,100] MiB",
+   "sha256": "d27debfb4b6c9cf334aff2cf0b75f33f3c47095df1359de7a0b3301e8a7de297"
+  },
+  {
+   "file": "stare/test_stare/config_118.h5",
+   "bytes": 145877005,
+   "mib": 139.1191530227661,
+   "stratum": "(100,140] MiB",
+   "sha256": "93329f5d6a1448eb16e74b0a6e512a8cb68f6b73783cbbe05d621d551d6b9432"
+  },
+  {
+   "file": "stare/test_stare/config_150.h5",
+   "bytes": 107093402,
+   "mib": 102.13222694396973,
+   "stratum": "(100,140] MiB",
+   "sha256": "438797c310a31683f30fe1282e0d2d0604780e3f38790ed9b9f7e94d36193a7a"
+  },
+  {
+   "file": "stare/test_stare/config_35.h5",
+   "bytes": 116843316,
+   "mib": 111.43046951293945,
+   "stratum": "(100,140] MiB",
+   "sha256": "98187339384ac5f13222902bbb7cb4cb5073872f6b667e2b06d619e92fd384cd"
+  },
+  {
+   "file": "stare/test_stare/config_46.h5",
+   "bytes": 135571406,
+   "mib": 129.29096794128418,
+   "stratum": "(100,140] MiB",
+   "sha256": "d9eb1ebd26f6411e9cca192d9200dab0c1156b27bdd228636ba29415dc62ce7f"
+  },
+  {
+   "file": "stare/test_stare/config_60.h5",
+   "bytes": 128429289,
+   "mib": 122.47971439361572,
+   "stratum": "(100,140] MiB",
+   "sha256": "0a8dcd7e1b81fd2f70ffe06bb925a32136c78fe2cf3250087f745c5e8efc0314"
+  },
+  {
+   "file": "stare/test_stare/config_158.h5",
+   "bytes": 209809552,
+   "mib": 200.08998107910156,
+   "stratum": "(140,225] MiB",
+   "sha256": "f14986d796cc5b1dbd908b15f759056150dc80ed3d4ccb4e9cbabba7250e4dac"
+  },
+  {
+   "file": "stare/test_stare/config_217.h5",
+   "bytes": 163301823,
+   "mib": 155.73675441741943,
+   "stratum": "(140,225] MiB",
+   "sha256": "1bfcac5a8a2f188a7c656d977000ad0d8c20fca112a23237fe1bb152670c2712"
+  },
+  {
+   "file": "stare/test_stare/config_224.h5",
+   "bytes": 194059193,
+   "mib": 185.06926822662354,
+   "stratum": "(140,225] MiB",
+   "sha256": "1ba346eedc3f3468cc68f495351fff4e8a8e7dd2eed8f785f468fc69d15df18d"
+  },
+  {
+   "file": "stare/test_stare/config_235.h5",
+   "bytes": 193378018,
+   "mib": 184.4196491241455,
+   "stratum": "(140,225] MiB",
+   "sha256": "8a6817982c7d05a1800ee582e066537a2b682597a443309521d91f1ca53b17a8"
+  },
+  {
+   "file": "stare/test_stare/config_27.h5",
+   "bytes": 148878940,
+   "mib": 141.9820213317871,
+   "stratum": "(140,225] MiB",
+   "sha256": "e788a1897212f07b7ce69923f90318b0fee37e73a0483a38af4e53091fb79034"
+  }
+ ]
+}

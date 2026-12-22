@@ -1,0 +1,177 @@
+{
+ "seeds": [
+  1000,
+  1011
+ ],
+ "note": "development seeds only; windows = pure-probe run, S0 base, rho = 0.02",
+ "cells": {
+  "duty=0.5,jitter=0.0": {
+   "n_worlds": 12,
+   "n_windows": 7601,
+   "hit_rate": 0.04723062754900671,
+   "models": {
+    "a_rung0": {
+     "pi": 1.1685243889968349,
+     "brier": 0.0427275348256929,
+     "auroc": 0.7103708327852307,
+     "pi_median_over_worlds": 1.2409539190142327,
+     "clears_premise_pooled": false
+    },
+    "b_rung1": {
+     "pi": 1.2446598693705437,
+     "brier": 0.05936917189026967,
+     "auroc": 0.7081578443296186,
+     "pi_median_over_worlds": 1.218692736390223,
+     "clears_premise_pooled": false
+    },
+    "c_dense_rung1": {
+     "pi": 15.462112614578787,
+     "brier": 0.02142364268840175,
+     "auroc": 0.9784589892294946,
+     "pi_median_over_worlds": 15.502541585839655,
+     "clears_premise_pooled": true
+    },
+    "d_phase_locked": {
+     "pi": 1.7728510367618,
+     "brier": 0.04051898451716334,
+     "auroc": 0.8115021166377807,
+     "pi_median_over_worlds": 1.7947618497309459,
+     "clears_premise_pooled": false
+    },
+    "clairvoyant": {
+     "pi": 18.641109298531816,
+     "brier": 0.0,
+     "auroc": 1.0,
+     "pi_median_over_worlds": 20.174242424242422,
+     "clears_premise_pooled": true
+    }
+   }
+  },
+  "duty=0.5,jitter=0.1": {
+   "n_worlds": 12,
+   "n_windows": 7601,
+   "hit_rate": 0.05104591501118274,
+   "models": {
+    "a_rung0": {
+     "pi": 1.1229363207547085,
+     "brier": 0.04569845505190127,
+     "auroc": 0.7133881622671551,
+     "pi_median_over_worlds": 1.0865159204623769,
+     "clears_premise_pooled": false
+    },
+    "b_rung1": {
+     "pi": 1.2546833396135537,
+     "brier": 0.06085778322184912,
+     "auroc": 0.7140282937022358,
+     "pi_median_over_worlds": 1.2627211126805737,
+     "clears_premise_pooled": false
+    },
+    "c_dense_rung1": {
+     "pi": 7.980341754755957,
+     "brier": 0.041814102264289464,
+     "auroc": 0.9370180701797013,
+     "pi_median_over_worlds": 7.827134056241331,
+     "clears_premise_pooled": true
+    },
+    "d_phase_locked": {
+     "pi": 2.116013147539454,
+     "brier": 0.04518118096813556,
+     "auroc": 0.8182794953556078,
+     "pi_median_over_worlds": 1.9764585465711362,
+     "clears_premise_pooled": true
+    },
+    "clairvoyant": {
+     "pi": 17.499234303215925,
+     "brier": 0.0,
+     "auroc": 1.0,
+     "pi_median_over_worlds": 17.776554856743537,
+     "clears_premise_pooled": true
+    }
+   }
+  },
+  "duty=1.0,jitter=0.0": {
+   "n_worlds": 12,
+   "n_windows": 7601,
+   "hit_rate": 0.060649914484936195,
+   "models": {
+    "a_rung0": {
+     "pi": 0.8715582335443512,
+     "brier": 0.054225414599584625,
+     "auroc": 0.6660871506954191,
+     "pi_median_over_worlds": 0.9664852968789504,
+     "clears_premise_pooled": false
+    },
+    "b_rung1": {
+     "pi": 1.2455130705790516,
+     "brier": 0.07187778042666348,
+     "auroc": 0.7038302739750999,
+     "pi_median_over_worlds": 1.2542630593527715,
+     "clears_premise_pooled": false
+    },
+    "c_dense_rung1": {
+     "pi": 14.375359328430601,
+     "brier": 0.016834395644055603,
+     "auroc": 0.994215625512678,
+     "pi_median_over_worlds": 14.128950772163222,
+     "clears_premise_pooled": true
+    },
+    "d_phase_locked": {
+     "pi": 2.4357969281053453,
+     "brier": 0.049195555766949534,
+     "auroc": 0.8267300412572838,
+     "pi_median_over_worlds": 2.4691087677612793,
+     "clears_premise_pooled": true
+    },
+    "clairvoyant": {
+     "pi": 14.46455696202532,
+     "brier": 0.0,
+     "auroc": 1.0,
+     "pi_median_over_worlds": 14.21986607142857,
+     "clears_premise_pooled": true
+    }
+   }
+  },
+  "duty=1.0,jitter=0.1": {
+   "n_worlds": 12,
+   "n_windows": 7601,
+   "hit_rate": 0.06117616103144323,
+   "models": {
+    "a_rung0": {
+     "pi": 0.8399652255041226,
+     "brier": 0.05505501444599299,
+     "auroc": 0.6418027327740006,
+     "pi_median_over_worlds": 0.8510741952694658,
+     "clears_premise_pooled": false
+    },
+    "b_rung1": {
+     "pi": 1.1834855258998325,
+     "brier": 0.07462730619029959,
+     "auroc": 0.6821176286224023,
+     "pi_median_over_worlds": 1.1709603573044216,
+     "clears_premise_pooled": false
+    },
+    "c_dense_rung1": {
+     "pi": 9.32974995747577,
+     "brier": 0.04101635372659397,
+     "auroc": 0.9703826426057187,
+     "pi_median_over_worlds": 8.930564773603006,
+     "clears_premise_pooled": true
+    },
+    "d_phase_locked": {
+     "pi": 2.195916406437681,
+     "brier": 0.05257838017328159,
+     "auroc": 0.825091916196538,
+     "pi_median_over_worlds": 2.1626858590326083,
+     "clears_premise_pooled": true
+    },
+    "clairvoyant": {
+     "pi": 14.482889733840308,
+     "brier": 0.0,
+     "auroc": 1.0,
+     "pi_median_over_worlds": 15.228560586896027,
+     "clears_premise_pooled": true
+    }
+   }
+  }
+ }
+}
