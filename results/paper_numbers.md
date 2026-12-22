@@ -20,8 +20,10 @@ Dataset revision: `112dd8866f5dff5b015438c26227f7fe152e54d1` (TSRD v1.4.1).
 - **30 MiB cap:** development and test scenes are files of at most 30 MiB (687 train files and 68 test files qualified), so results describe small scenes (median 15 emitters per development scene).
 - **Gate 1 fallback:** 0 of 17,618 scan pulses matched on replay (`results/gate1_fidelity.json`); experiments use a stare-only world and S0 = the native schedule replayed on it.
 - **E5 Rung 1 limitation:** the locked forecaster has Pi-hat 1.27-1.36 even on synthetic periodic worlds, so Theorem 3 part A is not testable; the clairvoyant arm is a diagnostic, not S8.
-- **`loco_w500` calibrator dependence:** S8 refit with a calibrator trained on the 250 and 1000 MHz cells scores J(S8) - J(S0) = -0.003 [-0.020, +0.015], against -0.036 [-0.071, -0.005] for the frozen artifact.
-- **Validation consumed:** S8's staleness and novelty settings were chosen on the 10 validation scenes (`docs/preregistration_amendment_s8.md`, section 4); E1-E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.
+- **E3 calibrator dependence (exploratory):** in E3, S8 refit with a calibrator trained on the 250 and 1000 MHz cells (`loco_w500`) scores J(S8) - J(S0) = -0.003 [-0.020, +0.015], against -0.036 [-0.071, -0.005] for the frozen artifact. This did **not replicate** on the validation scenes (section 10).
+- **Validation consumed:** S8's staleness and novelty settings were chosen on the 10 validation scenes (`docs/preregistration_amendment_s8.md`, section 4). E1, E3 and E4 (and D1) use the same 29 test scenes, so E3 and E4 are secondary analyses; **E2 uses development scenes only** and **E5 is synthetic** (no TSRD scene).
+- **E3 rho = 0.1 s was added after E1:** the pre-registered retune grid is {0, 0.005, 0.02, 0.05} s (`docs/preregistration.md`); the E3 protocol extended it to 0.1 s after the E1 result was known. The break-even rho* of about 0.072 s versus S5c exists only because of that post-hoc point and is exploratory.
+- **E4 probe audit versus frozen Rung 1:** the probe audit matches frozen Rung 1 on Brier (0.0994 versus 0.0989) but not on ECE (0.057 with null floor 0.034, versus 0.032 with floor 0.033).
 - **Formalizations:** Theorems 1-3, the E2 conditions and the low-duty-tail definition were written into the protocols by the implementer. See `docs/errata.md`.
 
 ## 3. P0 gates
@@ -176,3 +178,48 @@ Identity error 0.0. S7 uses ground-truth emitter IDs and is an analytical diagno
 | association_S7_minus_S4 | 0.012 [-0.012, 0.037] | 9.3% [-9.4%, 29.6%] |
 | algorithm_S4_minus_S8 | 0.024 [0.002, 0.045] | 18.7% [2.1%, 31.1%] |
 | association_plus_algorithm_S7_minus_S8 | 0.036 [0.016, 0.062] | 28.0% [13.2%, 42.2%] |
+
+## 10. Post-hoc exploratory follow-ups (NOT pre-registered; branch `diagnostic-v2`, report `docs/diagnostic_v2_report.md`)
+
+Sections 1-9 are the pre-registered (confirmatory or secondary) evaluation. Everything below was run after the E1 result was known and changes no locked verdict.
+
+**E5 forecaster diagnosis** (development seeds 1000-1011; pooled Pi-hat / Brier / AUROC; source `results/diagnostic_v2/forecaster_diagnosis.json`)
+
+| cell | raw Rung 0 | Rung 1 (frozen) | Rung 1 on dense history | phase-locked |
+|---|---|---|---|---|
+| duty=0.5,jitter=0.0 | 1.17 / 0.0427 / 0.710 | 1.24 / 0.0594 / 0.708 | 15.46 / 0.0214 / 0.978 | 1.77 / 0.0405 / 0.812 |
+| duty=0.5,jitter=0.1 | 1.12 / 0.0457 / 0.713 | 1.25 / 0.0609 / 0.714 | 7.98 / 0.0418 / 0.937 | 2.12 / 0.0452 / 0.818 |
+| duty=1.0,jitter=0.0 | 0.87 / 0.0542 / 0.666 | 1.25 / 0.0719 / 0.704 | 14.38 / 0.0168 / 0.994 | 2.44 / 0.0492 / 0.827 |
+| duty=1.0,jitter=0.1 | 0.84 / 0.0551 / 0.642 | 1.18 / 0.0746 / 0.682 | 9.33 / 0.0410 / 0.970 | 2.20 / 0.0526 / 0.825 |
+
+**Calibrator sensitivity on the 10 validation scenes** (source `results/diagnostic_v2/calibrator_sensitivity_validation.json`; mean J(S0) = 0.912)
+
+| calibrator | S8 - S0 | scenes S8 > S0 | Brier | ECE |
+|---|---|---|---|---|
+| frozen_rung1 | -0.008 [-0.039, +0.036] | 2/10 | 0.1011 | 0.0099 |
+| loco_w250 | +0.001 [-0.036, +0.046] | 3/10 | 0.1010 | 0.0219 |
+| loco_w500 | -0.035 [-0.066, -0.001] | 1/10 | 0.1009 | 0.0162 |
+| loco_w1000 | -0.025 [-0.063, +0.027] | 1/10 | 0.1011 | 0.0144 |
+| lodo_D1 | -0.004 [-0.040, +0.049] | 1/10 | 0.1015 | 0.0177 |
+| lodo_D2 | -0.027 [-0.054, +0.008] | 1/10 | 0.1012 | 0.0089 |
+| lodo_D3 | -0.024 [-0.057, +0.011] | 2/10 | 0.1014 | 0.0132 |
+
+**Dense scenes, n = 20** (> 30 MiB; declared in `docs/dense_amendment.md`; source `results/dense_eval/dense_summary.json`)
+
+| policy | J | POI | mean TTFI (s) | policy run (s) | process wall (s) | peak RSS (MiB) |
+|---|---|---|---|---|---|---|
+| S0 | 0.907 [0.898, 0.916] | 0.916 [0.902, 0.930] | 2.79 [2.53, 3.07] | 0.17 | 7.1 | 363 |
+| S5c_c | 0.915 [0.904, 0.925] | 0.931 [0.915, 0.947] | 2.56 [2.26, 2.89] | 2.68 | 9.6 | 360 |
+| S8 | 0.892 [0.876, 0.906] | 0.924 [0.906, 0.942] | 3.24 [2.81, 3.71] | 2.27 | 9.1 | 362 |
+
+- S8 - S0 on J: -0.015 [-0.030, +0.000], raw bootstrap p = 0.058; K2 rule on the dense sample met = True. Rung 1 pure-probe Pi-hat 1.065 [1.057, 1.076]; scenes with Pi-hat >= 2: 0 of 20.
+
+**K = 2** (15 of the E1 test scenes; secondary, test-scene reuse; source `results/k2_eval/k2_summary.json`; K = 1 reproduces E1 with max |dJ| = 0.0)
+
+| policy | J, K = 1 | J, K = 2 | K2 - K1 |
+|---|---|---|---|
+| S0 | 0.906 [0.874, 0.935] | 0.963 [0.951, 0.974] | +0.057 [+0.035, +0.082] |
+| S5c_c | 0.890 [0.849, 0.924] | 0.933 [0.904, 0.956] | +0.042 [+0.017, +0.069] |
+| S8 | 0.837 [0.769, 0.895] | 0.895 [0.832, 0.942] | +0.057 [+0.006, +0.117] |
+
+- S8 - S0 on J: K = 1 -0.069 [-0.132, -0.017]; K = 2 -0.069 [-0.130, -0.026].

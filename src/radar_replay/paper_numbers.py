@@ -58,8 +58,11 @@ def build(res="results", root=".") -> str:
     w("- **30 MiB cap:** development and test scenes are files of at most 30 MiB (687 train files and 68 test files qualified), so results describe small scenes (median 15 emitters per development scene).")
     w("- **Gate 1 fallback:** 0 of 17,618 scan pulses matched on replay (`results/gate1_fidelity.json`); experiments use a stare-only world and S0 = the native schedule replayed on it.")
     w("- **E5 Rung 1 limitation:** the locked forecaster has Pi-hat 1.27-1.36 even on synthetic periodic worlds, so Theorem 3 part A is not testable; the clairvoyant arm is a diagnostic, not S8.")
-    w("- **`loco_w500` calibrator dependence:** S8 refit with a calibrator trained on the 250 and 1000 MHz cells scores J(S8) - J(S0) = " + ci(e3["folds"]["loco_w500"]["S8_minus_S0_J"], 3, True) + ", against " + ci(e1["K2"]["S8_r1_minus_S0_J"], 3, True) + " for the frozen artifact.")
-    w("- **Validation consumed:** S8's staleness and novelty settings were chosen on the 10 validation scenes (`docs/preregistration_amendment_s8.md`, section 4); E1-E5 re-use the same 29 test scenes, so E2-E5 are secondary analyses.")
+    w("- **E3 calibrator dependence (exploratory):** in E3, S8 refit with a calibrator trained on the 250 and 1000 MHz cells (`loco_w500`) scores J(S8) - J(S0) = " + ci(e3["folds"]["loco_w500"]["S8_minus_S0_J"], 3, True) + ", against " + ci(e1["K2"]["S8_r1_minus_S0_J"], 3, True) + " for the frozen artifact. This did **not replicate** on the validation scenes (section 10).")
+    w("- **Validation consumed:** S8's staleness and novelty settings were chosen on the 10 validation scenes (`docs/preregistration_amendment_s8.md`, section 4). E1, E3 and E4 (and D1) use the same 29 test scenes, so E3 and E4 are secondary analyses; **E2 uses development scenes only** and **E5 is synthetic** (no TSRD scene).")
+    w("- **E3 rho = 0.1 s was added after E1:** the pre-registered retune grid is {0, 0.005, 0.02, 0.05} s (`docs/preregistration.md`); the E3 protocol extended it to 0.1 s after the E1 result was known. The break-even rho* of about 0.072 s versus S5c exists only because of that post-hoc point and is exploratory.")
+    _a, _r = e4["labeling_sources"]["sources"]["C_probe_audit"], e4["labeling_sources"]["sources"]["R1_frozen_artifact"]
+    w(f"- **E4 probe audit versus frozen Rung 1:** the probe audit matches frozen Rung 1 on Brier ({_a['brier']:.4f} versus {_r['brier']:.4f}) but not on ECE ({_a['ece']:.3f} with null floor {_a['ece_null_floor']:.3f}, versus {_r['ece']:.3f} with floor {_r['ece_null_floor']:.3f}).")
     w("- **Formalizations:** Theorems 1-3, the E2 conditions and the low-duty-tail definition were written into the protocols by the implementer. See `docs/errata.md`.\n")
 
     w("## 3. P0 gates\n")
@@ -158,6 +161,32 @@ def build(res="results", root=".") -> str:
     for k in ("total_regret_S6_minus_S8", "future_knowledge_S6_minus_S7", "association_S7_minus_S4", "algorithm_S4_minus_S8", "association_plus_algorithm_S7_minus_S8"):
         s = d1["shares_of_total_regret"].get(k)
         w(f"| {k} | {ci(d1['terms'][k], 3)} | " + (f"{s['mean']:.1%} [{s['ci95'][0]:.1%}, {s['ci95'][1]:.1%}]" if s else "100%") + " |")
+    w("\n## 10. Post-hoc exploratory follow-ups (NOT pre-registered; branch `diagnostic-v2`, report `docs/diagnostic_v2_report.md`)\n")
+    w("Sections 1-9 are the pre-registered (confirmatory or secondary) evaluation. Everything below was run after the E1 result was known and changes no locked verdict.\n")
+    fd = _j(res, "diagnostic_v2/forecaster_diagnosis.json")
+    w("**E5 forecaster diagnosis** (development seeds 1000-1011; pooled Pi-hat / Brier / AUROC; source `results/diagnostic_v2/forecaster_diagnosis.json`)\n")
+    w("| cell | raw Rung 0 | Rung 1 (frozen) | Rung 1 on dense history | phase-locked |\n|---|---|---|---|---|")
+    for k, v in fd["cells"].items():
+        m = v["models"]
+        w(f"| {k} | " + " | ".join(f"{m[x]['pi']:.2f} / {m[x]['brier']:.4f} / {m[x]['auroc']:.3f}" for x in ("a_rung0", "b_rung1", "c_dense_rung1", "d_phase_locked")) + " |")
+    cv = _j(res, "diagnostic_v2/calibrator_sensitivity_validation.json")
+    w(f"\n**Calibrator sensitivity on the {cv['n_scenes']} validation scenes** (source `results/diagnostic_v2/calibrator_sensitivity_validation.json`; mean J(S0) = {cv['mean_J_S0']:.3f})\n")
+    w("| calibrator | S8 - S0 | scenes S8 > S0 | Brier | ECE |\n|---|---|---|---|---|")
+    for k, v in cv["calibrators"].items():
+        w(f"| {k} | {ci(v['S8_minus_S0_J'], 3, True)} | {v['n_scenes_s8_above_s0']}/{cv['n_scenes']} | {v['brier']:.4f} | {v['ece']:.4f} |")
+    de = _j(res, "dense_eval/dense_summary.json")
+    w(f"\n**Dense scenes, n = {de['n_scenes']}** (> 30 MiB; declared in `docs/dense_amendment.md`; source `results/dense_eval/dense_summary.json`)\n")
+    w("| policy | J | POI | mean TTFI (s) | policy run (s) | process wall (s) | peak RSS (MiB) |\n|---|---|---|---|---|---|---|")
+    for pol, v in de["policies"].items():
+        w(f"| {pol} | {ci(v['J'])} | {ci(v['poi'])} | {ci(v['mean_ttfi_s'], 2)} | {v['run_s']['mean']:.2f} | {v['wall_s']['mean']:.1f} | {v['peak_rss_mib']['mean']:.0f} |")
+    pj = de["paired"]["S8_minus_S0_J"]
+    w(f"\n- S8 - S0 on J: {ci(pj, 3, True)}, raw bootstrap p = {pj['p_raw_boot']:.3f}; K2 rule on the dense sample met = {de['K2_rule_dense']['met']}. Rung 1 pure-probe Pi-hat {ci(de['pi_hat_rung1_pure_probe'], 3)}; scenes with Pi-hat >= 2: {de['pi_hat_rung1_pure_probe']['n_scenes_pi_ge_2']} of {de['n_scenes']}.")
+    k2 = _j(res, "k2_eval/k2_summary.json")
+    w(f"\n**K = 2** ({k2['n_scenes']} of the E1 test scenes; secondary, test-scene reuse; source `results/k2_eval/k2_summary.json`; K = 1 reproduces E1 with max |dJ| = {k2['k1_reproduces_e1_max_abs_dJ']})\n")
+    w("| policy | J, K = 1 | J, K = 2 | K2 - K1 |\n|---|---|---|---|")
+    for pol in ("S0", "S5c_c", "S8"):
+        w(f"| {pol} | {ci(k2['cells'][f'K1_{pol}']['J'])} | {ci(k2['cells'][f'K2_{pol}']['J'])} | {ci(k2['paired'][f'{pol}_K2_minus_K1_J'], 3, True)} |")
+    w(f"\n- S8 - S0 on J: K = 1 {ci(k2['paired']['K1_S8_minus_S0_J'], 3, True)}; K = 2 {ci(k2['paired']['K2_S8_minus_S0_J'], 3, True)}.")
     return "\n".join(L) + "\n"
 
 

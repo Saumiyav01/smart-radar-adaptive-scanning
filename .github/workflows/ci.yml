@@ -16,8 +16,25 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      # The raw TSRD captures are gated and are not in the repository: tests that need them skip, the rest run.
+
+      # Optional, OFF by default: run the tests that need the gated raw TSRD captures.
+      # Needs a Hugging Face token with access to the gated dataset, stored as the repository secret HF_TOKEN.
+      # Uncomment to enable; without it those tests skip cleanly (they are marked skipif).
+      # - name: Fetch the development scenes (gated)
+      #   env:
+      #     HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      #   run: python scripts/select_and_download_scenes.py
+
+      # Raw .h5 captures are not in the repository: tests that need them skip, everything else must pass.
+      # This also runs tests/test_readme_numbers.py, which checks the headline numbers quoted in README.md
+      # against results/e1_summary.json, results/dense_eval, results/k2_eval and results/e4_summary.json.
       - name: Unit and regression tests
         run: python -m pytest -q
-      - name: Verify SHA-256 locks
+
+      - name: Verify the 11 SHA-256 locks
         run: python reproduce_all.py --check-hashes
+
+      - name: Regenerate results/paper_numbers.md and check for drift
+        run: |
+          python reproduce_all.py --paper-numbers
+          git diff --exit-code results/paper_numbers.md
