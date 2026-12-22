@@ -192,5 +192,5 @@ Scene properties (mean [95 % CI]): 60.8 emitters [50.6, 70.9], pulse density 101
 ## 9. Follow-up (second round): statistics and hygiene
 * `results/stat_reconciliation.md` reconciles E1's dJ = -0.036, percentile bootstrap 95 % CI [-0.071, -0.005], raw p = 0.015 and Holm-adjusted p = 0.128 and separates the CI-based K2 rule from the familywise-adjusted inference.
 * `docs/diagnostic_v2_protocol.md` has a dated addendum on the phase-locked estimator re-run and the 0.2 ms vs 1 ms period grid.
-* `.github/workflows/ci.yml` runs `pytest -q` and `python reproduce_all.py --check-hashes` on every push. The raw TSRD captures are gated, so in CI the five tests that need them skip (they are marked `skipif`); locally all tests run. `legacy/radar_scheduling.ipynb` holds the early non-causal prototype (`legacy/README.md`).
+* `.github/workflows/ci.yml` runs `pytest -q` and `python reproduce_all.py --check-hashes` on every push. The raw TSRD captures are gated, so in a clean checkout without them 192 tests pass and 8 skip (marked `skipif`), checked on a fresh clone; locally all 200 pass. `legacy/radar_scheduling.ipynb` holds the early non-causal prototype (`legacy/README.md`).
 * `psutil==7.2.2` was added to `requirements.txt` (used for the peak-memory measurement).
